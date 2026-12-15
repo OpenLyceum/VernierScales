@@ -178,6 +178,15 @@
         "revealed": "The reading is {{reading}}.",
         "levelStarted": "Level {{level}} started. Challenge 1 of {{total}}.",
         "levelCompleted": "Level complete. You scored {{score}} of {{perfect}}."
+      },
+      "keyboardHelp": {
+        "heading": "Practice a reading",
+        "startLevel": "Start a level",
+        "startLevelDescription": "Press Space or Enter on a level button to begin.",
+        "answerField": "Move to the answer field",
+        "answerFieldDescription": "Tab to the answer field and type the reading shown on the instrument.",
+        "checkAnswer": "Check your answer",
+        "checkAnswerDescription": "Tab to Check, then press Space or Enter to check your answer."
       }
     }
   },

@@ -178,6 +178,15 @@
         "revealed": "La lectura es {{reading}}.",
         "levelStarted": "Nivel {{level}} comenzado. Desafío 1 de {{total}}.",
         "levelCompleted": "Nivel completado. Obtuviste {{score}} de {{perfect}}."
+      },
+      "keyboardHelp": {
+        "heading": "Practicar la lectura",
+        "startLevel": "Iniciar un nivel",
+        "startLevelDescription": "Pulse Espacio o Intro en el botón de un nivel para empezar.",
+        "answerField": "Ir al campo de respuesta",
+        "answerFieldDescription": "Use Tab para ir al campo de respuesta y escriba la lectura del instrumento.",
+        "checkAnswer": "Comprobar la respuesta",
+        "checkAnswerDescription": "Use Tab para ir al botón de comprobación y pulse Espacio o Intro."
       }
     }
   },

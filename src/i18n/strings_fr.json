@@ -178,6 +178,15 @@
         "revealed": "La lecture est {{reading}}.",
         "levelStarted": "Niveau {{level}} commencé. Défi 1 sur {{total}}.",
         "levelCompleted": "Niveau terminé. Vous avez obtenu {{score}} sur {{perfect}}."
+      },
+      "keyboardHelp": {
+        "heading": "S’entraîner à lire",
+        "startLevel": "Commencer un niveau",
+        "startLevelDescription": "Appuyez sur Espace ou Entrée sur le bouton d’un niveau pour commencer.",
+        "answerField": "Aller au champ de réponse",
+        "answerFieldDescription": "Utilisez Tab pour atteindre le champ de réponse et saisissez la valeur lue sur l’instrument.",
+        "checkAnswer": "Vérifier la réponse",
+        "checkAnswerDescription": "Utilisez Tab pour atteindre le bouton de vérification puis appuyez sur Espace ou Entrée."
       }
     }
   },

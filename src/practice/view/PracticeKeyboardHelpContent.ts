@@ -1,17 +1,27 @@
-/**
- * PracticeKeyboardHelpContent.ts
- *
- * Content for the keyboard-help dialog (the "?" button in the navigation bar).
- *
- * The instrument is locked — reading it is the point — and the answer is a
- * native text input. Basic Actions covers Tab, the game buttons, and Reset All.
- * There is no sim HotkeyData on this screen to build a fromHotkeyData row from.
- */
-
-import { BasicActionsKeyboardHelpSection, TwoColumnKeyboardHelpContent } from "scenerystack/scenery-phet";
+import {
+  BasicActionsKeyboardHelpSection,
+  KeyboardHelpIconFactory,
+  KeyboardHelpSection,
+  KeyboardHelpSectionRow,
+  TextKeyNode,
+  TwoColumnKeyboardHelpContent,
+} from "scenerystack/scenery-phet";
+import { StringManager } from "../../i18n/StringManager.js";
 
 export class PracticeKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
   public constructor() {
-    super([new BasicActionsKeyboardHelpSection()], []);
+    const help = StringManager.getInstance().getPracticeA11yStrings().keyboardHelp;
+    const section = new KeyboardHelpSection(help.headingStringProperty, [
+      KeyboardHelpSectionRow.labelWithIcon(help.startLevelStringProperty, KeyboardHelpIconFactory.spaceOrEnter(), {
+        labelInnerContent: help.startLevelDescriptionStringProperty,
+      }),
+      KeyboardHelpSectionRow.labelWithIcon(help.answerFieldStringProperty, TextKeyNode.tab(), {
+        labelInnerContent: help.answerFieldDescriptionStringProperty,
+      }),
+      KeyboardHelpSectionRow.labelWithIcon(help.checkAnswerStringProperty, KeyboardHelpIconFactory.spaceOrEnter(), {
+        labelInnerContent: help.checkAnswerDescriptionStringProperty,
+      }),
+    ]);
+    super([section], [new BasicActionsKeyboardHelpSection()]);
   }
 }
