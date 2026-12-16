@@ -98,15 +98,28 @@ fully unit-tested without scenery.
 
 Each screen has a `*ScreenSummaryContent` with a live `currentDetailsContent`
 `DerivedProperty` that names which vernier line coincides — the one thing a
-non-visual user cannot otherwise get — plus explicit `pdomOrder` and keyboard help
-(shared `VernierKeyboardHelpSection` for vernier motion). The Practice answer field
-is a real PDOM `<input>` mirrored into a Property (`AnswerFieldNode`).
+non-visual user cannot otherwise get — plus explicit `pdomOrder`, localized
+`accessibleName` strings on controls and graphics (including `TimerToggleButton`
+in `PracticeLevelSelectionNode`), and per-screen keyboard help:
+
+- `VernierPrincipleKeyboardHelpContent`, `CaliperKeyboardHelpContent`, and
+  `InstrumentsKeyboardHelpContent` include the shared `VernierKeyboardHelpSection`
+  for vernier motion. On `VernierScaleNode`, the pointer `DragListener` is
+  pointer-only because the focusable scale target already handles Arrow,
+  PageUp/PageDown, and Home/End motion through `createVernierKeyboardListener`
+  (`VernierHotkeyData`), avoiding duplicate arrow-key bindings.
+- `PracticeKeyboardHelpContent` presents a two-column help dialog with a
+  Practice controls section (starting a level with Space/Enter, moving to the
+  answer field with Tab, checking an answer with Space/Enter) alongside
+  `BasicActionsKeyboardHelpSection`. The Practice answer field is a real PDOM
+  `<input>` mirrored into a Property (`AnswerFieldNode`).
 
 Full checklist: [Baton/ACCESSIBILITY.md](https://github.com/OpenLyceum/Baton/blob/main/ACCESSIBILITY.md).
 
 ## Testing
 
-Fleet-standard Vitest layout under root `tests/`, mirroring `src/`.
+Requires Node ≥ 26 (`engines.node: ">=26"`). Fleet-standard Vitest layout under
+root `tests/`, mirroring `src/`.
 
 | Path | Covers |
 |---|---|
@@ -117,9 +130,11 @@ Fleet-standard Vitest layout under root `tests/`, mirroring `src/`.
 | `tests/VernierScaleModel.test.ts` | Reactive state: unit switching, zero error, keyboard steps |
 | `tests/PracticeModel.test.ts` | Challenge generation, marking, the state machine, scoring |
 | `tests/memory-leak.test.ts` | WeakRef + `forceGC` dispose regression (fleet pattern) |
-| `tests/fuzz/fuzz.spec.ts` | Playwright fuzz smoke via joist `?fuzz` |
+| `tests/soak/headless.soak.ts`, `tests/soak/browser.spec.ts` | Headless (`vitest.soak.config.ts`) and browser leak soaks (`npm run test:soak`) |
+| `tests/fuzz/fuzz.spec.ts` | Playwright fuzz smoke via joist `?fuzz` (`npm run test:fuzz`) |
+| `tests/architecture.node-test.ts`, `tests/biome-plugins.node-test.ts` | Architecture and Biome plugin checks (`npm run test:architecture`) |
 
-Run `npm test`.
+Run `npm test` (plus `npm run test:soak`, `npm run test:fuzz`, `npm run test:architecture`).
 
 ## Multi-screen simulations
 
