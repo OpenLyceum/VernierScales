@@ -11,15 +11,10 @@
     "trueValue": "Valor verdadero",
     "readingError": "Error de lectura",
     "leastCount": "Resolución",
-    "mainScale": "Escala principal",
-    "vernierScale": "Nonio",
     "magnified": "Vista ampliada",
     "showTrueValue": "Mostrar el valor verdadero",
-    "coincidentLine": "Línea coincidente",
     "readingPattern": "{{main}} + {{index}} × {{leastCount}} = {{reading}}",
-    "valuePattern": "{{value}} {{unit}}",
     "errorPattern": "{{value}} ({{percent}} de una resolución)",
-    "divisionsPattern": "{{count}} divisiones",
     "scales": {
       "metricTenth": "Métrica, 0,1 mm",
       "metricTwentieth": "Métrica, 0,05 mm",
@@ -71,8 +66,6 @@
       "micrometer": "Micrómetro con nonio",
       "protractor": "Goniómetro universal"
     },
-    "thimble": "Tambor",
-    "blade": "Ángulo de la regla",
     "micrometerNote": "El nonio del cilindro divide el tambor de 0,01 mm en diez partes.",
     "protractorNote": "Doce divisiones del nonio abarcan 23 grados: la resolución es de cinco minutos de arco."
   },

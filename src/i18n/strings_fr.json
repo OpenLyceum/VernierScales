@@ -11,15 +11,10 @@
     "trueValue": "Valeur vraie",
     "readingError": "Erreur de lecture",
     "leastCount": "Résolution",
-    "mainScale": "Règle principale",
-    "vernierScale": "Vernier",
     "magnified": "Vue agrandie",
     "showTrueValue": "Afficher la valeur vraie",
-    "coincidentLine": "Trait coïncidant",
     "readingPattern": "{{main}} + {{index}} × {{leastCount}} = {{reading}}",
-    "valuePattern": "{{value}} {{unit}}",
     "errorPattern": "{{value}} ({{percent}} d’une résolution)",
-    "divisionsPattern": "{{count}} divisions",
     "scales": {
       "metricTenth": "Métrique, 0,1 mm",
       "metricTwentieth": "Métrique, 0,05 mm",
@@ -71,8 +66,6 @@
       "micrometer": "Micromètre à vernier",
       "protractor": "Rapporteur d'angle"
     },
-    "thimble": "Tambour",
-    "blade": "Angle de la lame",
     "micrometerNote": "Le vernier de la douille divise le tambour de 0,01 mm en dix parties.",
     "protractorNote": "Douze divisions du vernier couvrent 23 degrés : la résolution est de cinq minutes d'arc."
   },

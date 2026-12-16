@@ -11,15 +11,10 @@
     "trueValue": "True value",
     "readingError": "Reading error",
     "leastCount": "Least count",
-    "mainScale": "Main scale",
-    "vernierScale": "Vernier",
     "magnified": "Magnified view",
     "showTrueValue": "Show true value",
-    "coincidentLine": "Coincident line",
     "readingPattern": "{{main}} + {{index}} × {{leastCount}} = {{reading}}",
-    "valuePattern": "{{value}} {{unit}}",
     "errorPattern": "{{value}} ({{percent}} of a least count)",
-    "divisionsPattern": "{{count}} divisions",
     "scales": {
       "metricTenth": "Metric, 0.1 mm",
       "metricTwentieth": "Metric, 0.05 mm",
@@ -71,8 +66,6 @@
       "micrometer": "Vernier micrometer",
       "protractor": "Bevel protractor"
     },
-    "thimble": "Thimble",
-    "blade": "Blade angle",
     "micrometerNote": "The sleeve vernier resolves the 0.01 mm thimble into ten parts.",
     "protractorNote": "Twelve vernier divisions span 23 degrees, so the least count is five arcminutes."
   },
