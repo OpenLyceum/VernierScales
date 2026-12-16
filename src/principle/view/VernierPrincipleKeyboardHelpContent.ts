@@ -6,11 +6,18 @@
  * take; the basic-actions section covers the standard sim controls.
  */
 
-import { BasicActionsKeyboardHelpSection, TwoColumnKeyboardHelpContent } from "scenerystack/scenery-phet";
+import {
+  BasicActionsKeyboardHelpSection,
+  SliderControlsKeyboardHelpSection,
+  TwoColumnKeyboardHelpContent,
+} from "scenerystack/scenery-phet";
 import { VernierKeyboardHelpSection } from "../../common/view/VernierKeyboardHelpSection.js";
 
 export class VernierPrincipleKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
   public constructor() {
-    super([new VernierKeyboardHelpSection()], [new BasicActionsKeyboardHelpSection()]);
+    super(
+      [new VernierKeyboardHelpSection(), new SliderControlsKeyboardHelpSection()],
+      [new BasicActionsKeyboardHelpSection({ withCheckboxContent: true })],
+    );
   }
 }

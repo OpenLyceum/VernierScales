@@ -17,6 +17,7 @@
 
 import { DerivedProperty, PatternStringProperty } from "scenerystack/axon";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { Node } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { RewardNode, ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { GameAudioPlayer, LevelCompletedNode } from "scenerystack/vegas";
@@ -34,6 +35,7 @@ export class PracticeScreenView extends ScreenView {
   private readonly model: PracticeModel;
   private readonly levelSelectionNode: PracticeLevelSelectionNode;
   private readonly rewardNode: RewardNode;
+  private readonly levelCompletedContainer = new Node();
   private readonly gameAudioPlayer = new GameAudioPlayer();
 
   /** The level result, alive only while one is on screen. */
@@ -94,6 +96,16 @@ export class PracticeScreenView extends ScreenView {
     // so nothing animates while it is hidden.
     this.rewardNode = new RewardNode({ stepEmitter: null, visible: false });
     this.addChild(this.rewardNode);
+    this.addChild(this.levelCompletedContainer);
+
+    // Play-area / control-area traversal order: level selection when choosing a
+    // level; challenge controls (which order the status bar last) during play;
+    // level summary when completed.
+    this.addChild(
+      new Node({
+        pdomOrder: [this.levelSelectionNode, challengeNode, this.levelCompletedContainer],
+      }),
+    );
 
     const levelCompletedResponse = new PatternStringProperty(a11y.responses.levelCompletedStringProperty, {
       score: model.scoreProperty,
@@ -160,14 +172,14 @@ export class PracticeScreenView extends ScreenView {
         contentMaxWidth: 400,
       },
     );
-    this.addChild(this.levelCompletedNode);
+    this.levelCompletedContainer.addChild(this.levelCompletedNode);
   }
 
   /** Take the level result down and stop the stars. */
   private hideLevelCompleted(): void {
     this.rewardNode.visible = false;
     if (this.levelCompletedNode !== null) {
-      this.removeChild(this.levelCompletedNode);
+      this.levelCompletedContainer.removeChild(this.levelCompletedNode);
       this.levelCompletedNode.dispose();
       this.levelCompletedNode = null;
     }
