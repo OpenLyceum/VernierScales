@@ -169,7 +169,8 @@
         "showAnswer": "Mostrar la lectura",
         "next": "Ir al siguiente desafío",
         "levelButtonPattern": "Nivel {{number}}, {{name}}",
-        "levelButtonHelp": "Comenzar este nivel: cinco instrumentos que leer."
+        "levelButtonHelp": "Comenzar este nivel: cinco instrumentos que leer.",
+        "timerToggle": "Mostrar u ocultar el temporizador"
       },
       "responses": {
         "correct": "Correcto. La lectura es {{reading}}. Tu puntuación es ahora {{score}}.",

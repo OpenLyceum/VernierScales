@@ -169,7 +169,8 @@
         "showAnswer": "Afficher la lecture",
         "next": "Passer au défi suivant",
         "levelButtonPattern": "Niveau {{number}}, {{name}}",
-        "levelButtonHelp": "Démarrer ce niveau : cinq instruments à lire."
+        "levelButtonHelp": "Démarrer ce niveau : cinq instruments à lire.",
+        "timerToggle": "Afficher ou masquer le chronomètre"
       },
       "responses": {
         "correct": "Correct. La lecture est {{reading}}. Votre score est maintenant {{score}}.",

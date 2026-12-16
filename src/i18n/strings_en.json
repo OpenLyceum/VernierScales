@@ -169,7 +169,8 @@
         "showAnswer": "Show the reading",
         "next": "Go to the next challenge",
         "levelButtonPattern": "Level {{number}}, {{name}}",
-        "levelButtonHelp": "Start this level: five instruments to read."
+        "levelButtonHelp": "Start this level: five instruments to read.",
+        "timerToggle": "Show or hide the timer"
       },
       "responses": {
         "correct": "Correct. The reading is {{reading}}. Your score is now {{score}}.",

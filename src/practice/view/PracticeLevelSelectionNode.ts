@@ -150,6 +150,7 @@ export class PracticeLevelSelectionNode extends Node {
     this.addChild(content);
 
     const timerToggleButton = new TimerToggleButton(model.timerEnabledProperty, {
+      accessibleName: a11y.controls.timerToggleStringProperty,
       ...FLAT_BUTTON_APPEARANCE_OPTIONS,
       baseColor: VernierScalesColors.controlSurfaceColorProperty,
       left: SCREEN_VIEW_MARGIN,
