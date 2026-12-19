@@ -94,6 +94,12 @@
     "fractionHint": "Écrivez les fractions ainsi : 1 37/128.",
     "zeroErrorPrompt": "Erreur de zéro : {{value}}. Corrigez-la, puis saisissez la mesure vraie."
   },
+  "keyboardHelp": {
+    "title": "Déplacer le vernier",
+    "leastCount": "Déplacer d’une résolution",
+    "mainDivision": "Déplacer d’une division principale",
+    "ends": "Aller à zéro ou en fin de course"
+  },
   "a11y": {
     "principle": {
       "screenSummary": {
@@ -190,11 +196,5 @@
     "showTrueValue": "Afficher la valeur réelle",
     "showCoincidenceMarker": "Marquer la ligne coïncidente",
     "showVernierGeometry": "Afficher le choix de géométrie du vernier"
-  },
-  "keyboardHelp": {
-    "title": "Déplacer le vernier",
-    "leastCount": "Déplacer d’une résolution",
-    "mainDivision": "Déplacer d’une division principale",
-    "ends": "Aller à zéro ou en fin de course"
   }
 }
