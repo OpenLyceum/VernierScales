@@ -94,6 +94,12 @@
     "fractionHint": "Write fractions like 1 37/128.",
     "zeroErrorPrompt": "Zero error: {{value}}. Correct for it, then type the true measurement."
   },
+  "keyboardHelp": {
+    "title": "Move the Vernier",
+    "leastCount": "Move by one least count",
+    "mainDivision": "Move by one main division",
+    "ends": "Jump to zero or to full scale"
+  },
   "a11y": {
     "principle": {
       "screenSummary": {
@@ -190,11 +196,5 @@
     "showTrueValue": "Show the true value",
     "showCoincidenceMarker": "Mark the coincident line",
     "showVernierGeometry": "Show vernier geometry choices"
-  },
-  "keyboardHelp": {
-    "title": "Move the Vernier",
-    "leastCount": "Move by one least count",
-    "mainDivision": "Move by one main division",
-    "ends": "Jump to zero or to full scale"
   }
 }

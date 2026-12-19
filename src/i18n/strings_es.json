@@ -94,6 +94,12 @@
     "fractionHint": "Escribe las fracciones así: 1 37/128.",
     "zeroErrorPrompt": "Error de cero: {{value}}. Corrígelo y escribe la medida verdadera."
   },
+  "keyboardHelp": {
+    "title": "Mover el nonio",
+    "leastCount": "Mover una resolución",
+    "mainDivision": "Mover una división principal",
+    "ends": "Ir a cero o al final de la escala"
+  },
   "a11y": {
     "principle": {
       "screenSummary": {
@@ -190,11 +196,5 @@
     "showTrueValue": "Mostrar el valor real",
     "showCoincidenceMarker": "Marcar la línea coincidente",
     "showVernierGeometry": "Mostrar las opciones de geometría del nonio"
-  },
-  "keyboardHelp": {
-    "title": "Mover el nonio",
-    "leastCount": "Mover una resolución",
-    "mainDivision": "Mover una división principal",
-    "ends": "Ir a cero o al final de la escala"
   }
 }
