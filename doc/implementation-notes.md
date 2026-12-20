@@ -77,13 +77,6 @@ fully unit-tested without scenery.
   `localeProperty`, so `23.14 mm` becomes `23,14 mm` in French/Spanish. Do not use
   `toFixed` for a value a user is meant to read off.
 
-## Common components
-
-- `VernierScalesPanel` — pre-themed panel; all control panels use it so projector-mode
-  switching is automatic.
-- `VernierScalesButtonOptions` / `VERNIER_SCALES_COMBO_BOX_OPTIONS` — flat button and
-  combo-box option bundles (see `AGENTS.md`).
-
 ## View pitfalls specific to this sim
 
 - **Scale faces follow the colour profile** — dark in default mode, light in
@@ -118,33 +111,12 @@ Full checklist: [Baton/ACCESSIBILITY.md](https://github.com/OpenLyceum/Baton/blo
 
 ## Testing
 
-Requires Node ≥ 26 (`engines.node: ">=26"`). Fleet-standard Vitest layout under
-root `tests/`, mirroring `src/`.
-
 | Path | Covers |
 |---|---|
-| `tests/vernier.test.ts` | Tick arithmetic: geometry, coincidence, resolution, zero error |
+| `tests/vernier.test.ts` | Tick arithmetic: geometry, coincidence (including retrograde half-tie regression), resolution, zero error |
 | `tests/inchFraction.test.ts` | Fraction reduction, mixed-number formatting, parsing |
 | `tests/VernierScaleSpec.test.ts` | Presets against the numbers stamped on the real tools |
 | `tests/readingFormat.test.ts` | Locale separators, angular format, round trips |
 | `tests/VernierScaleModel.test.ts` | Reactive state: unit switching, zero error, keyboard steps |
 | `tests/PracticeModel.test.ts` | Challenge generation, marking, the state machine, scoring |
-| `tests/memory-leak.test.ts` | WeakRef + `forceGC` dispose regression (fleet pattern) |
-| `tests/soak/headless.soak.ts`, `tests/soak/browser.spec.ts` | Headless (`vitest.soak.config.ts`) and browser leak soaks (`npm run test:soak`) |
-| `tests/fuzz/fuzz.spec.ts` | Playwright fuzz smoke via joist `?fuzz` (`npm run test:fuzz`) |
-| `tests/architecture.node-test.ts`, `tests/biome-plugins.node-test.ts` | Architecture and Biome plugin checks (`npm run test:architecture`) |
-
-Run `npm test` (plus `npm run test:soak`, `npm run test:fuzz`, `npm run test:architecture`).
-
-## Multi-screen simulations
-
-Already four screens. To add another, see [SceneryStackTemplate `doc/multi-screen.md`](https://github.com/OpenLyceum/SceneryStackTemplate/blob/main/doc/multi-screen.md) §
-"adding a second screen by hand": mirror an existing screen folder, add screen-name
-and `a11y.<screen>` keys to all three locale files, add a `StringManager` getter, add
-an icon factory in `VernierScalesScreenIcons.ts`, and register it in `main.ts`.
-(`scaffold-screens` was a one-shot template script and has been removed.)
-
-## PWA
-
-After `npm run build`, the sim is installable offline via Workbox
-(`dist/manifest.webmanifest`).
+| `tests/memory-leak.test.ts` | WeakRef + `forceGC` dispose regression across models and view nodes |

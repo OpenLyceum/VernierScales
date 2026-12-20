@@ -114,7 +114,7 @@ One instrument, one scale, four dimensions — all read off the same graduations
   into a blind hole.
 - **Step faces** — the end of the beam against the end of the slider — bridge a shoulder.
 
-## Simplifications
+## Simplifications and assumptions
 
 - The simulation ignores every source of error except resolution and zero error. Real measurement
   also contends with jaw wear, measuring force, parallax, thermal expansion, and Abbe error; none
@@ -125,3 +125,10 @@ One instrument, one scale, four dimensions — all read off the same graduations
 - The Vernier Principle screen's scale is synthetic: its main division is one millimetre and its
   division count is whatever you choose, including combinations no manufacturer makes. That is
   deliberate; the point of the screen is the relationship, not any particular tool.
+
+## References
+
+- Pierre Vernier, *La construction, l'usage, et les propriétés du quadrant nouveau de
+  mathématique* (Brussels, 1631).
+- ISO 13385-1 and ASME B89.1.14 (dimensional metrology standards for vernier, dial and digital
+  calipers: direct and extended vernier graduations).
