@@ -53,8 +53,9 @@ fully unit-tested without scenery.
   readout said "9". There is a regression test named for this.
 - **The three vernier types differ in geometry and numbering, never in what they
   read.** `readingTicks` is deliberately independent of `VernierType`.
-- **True value and reading are separate.** `measurementProperty` holds the continuous
-  true size in canonical units (mm or degrees). The reading quantises. That gap is
+- **True value and reading are separate.** `objectSizeProperty` holds the continuous
+  true size in canonical units (mm or degrees); `measurementProperty` is where the jaws
+  stand, the same unless "Snap to readable values" is on. The reading quantises. That gap is
   the instrument's resolution (`readingErrorProperty`), exposed by "Show true value"
   on the Caliper screen — not an artefact to round away.
 - **Zero error is added to the display and subtracted from the report.**
@@ -67,7 +68,8 @@ fully unit-tested without scenery.
   falls between readable values has no correct response to type. Resolution error is
   taught on the Caliper screen, not used as marking noise here.
 - **Practice never highlights coincidence and is not draggable**
-  (`highlightCoincidence: false`) — both would hand the student the answer.
+  (`highlightCoincidence: false`) — both would hand the student the answer. For the same
+  reason its magnified view is centred a random distance from the coincident line.
 - **Practice is a `vegas` game, and the model is a state machine.** `GameState` drives
   every visible difference between choosing a level, playing, and reading a result;
   the view holds no game state of its own. Scoring is the PhET standard — two points
@@ -103,9 +105,15 @@ in `PracticeLevelSelectionNode`), and per-screen keyboard help:
   (`VernierHotkeyData`), avoiding duplicate arrow-key bindings.
 - `PracticeKeyboardHelpContent` presents a two-column help dialog with a
   Practice controls section (starting a level with Space/Enter, moving to the
-  answer field with Tab, checking an answer with Space/Enter) alongside
+  answer field with Tab, checking an answer with Enter) alongside
   `BasicActionsKeyboardHelpSection`. The Practice answer field is a real PDOM
   `<input>` mirrored into a Property (`AnswerFieldNode`).
+
+The draggable jaw and scales are sliders whose value text gives the reading and the
+coincident line (`describeAsSlider`). On the Practice screen,
+`createScaleEvidenceProperty` describes the marks without the reading, and
+`PracticeChallengeNode` moves focus at each `GameState`, because every game button
+hides itself when pressed.
 
 Full checklist: [Baton/ACCESSIBILITY.md](https://github.com/OpenLyceum/Baton/blob/main/ACCESSIBILITY.md).
 
@@ -119,4 +127,7 @@ Full checklist: [Baton/ACCESSIBILITY.md](https://github.com/OpenLyceum/Baton/blo
 | `tests/readingFormat.test.ts` | Locale separators, angular format, round trips |
 | `tests/VernierScaleModel.test.ts` | Reactive state: unit switching, zero error, keyboard steps |
 | `tests/PracticeModel.test.ts` | Challenge generation, marking, the state machine, scoring |
+| `tests/CaliperModel.test.ts` | The part's four dimensions, snapping, common travel, reset |
+| `tests/descriptions.test.ts` | Screen summaries, the Practice evidence text, magnified-view offset |
+| `tests/browser/interaction.spec.ts` | Playwright (`npm run test:browser`): jaw dragging, layout, Practice by keyboard |
 | `tests/memory-leak.test.ts` | WeakRef + `forceGC` dispose regression across models and view nodes |

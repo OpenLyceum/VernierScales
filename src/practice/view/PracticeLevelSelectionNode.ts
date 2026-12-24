@@ -25,6 +25,7 @@ import vernierScalesQueryParameters from "../../preferences/vernierScalesQueryPa
 import VernierScalesColors from "../../VernierScalesColors.js";
 import { SCREEN_VIEW_MARGIN } from "../../VernierScalesConstants.js";
 import { NUMBER_OF_STARS, PERFECT_SCORE, PracticeLevel, type PracticeModel } from "../model/PracticeModel.js";
+import { levelNameProperty } from "./levelNameProperty.js";
 import { createLevelIcon } from "./PracticeLevelIcons.js";
 
 /** Size of one level button. Three of them plus their spacing fit the layout width. */
@@ -45,19 +46,6 @@ export class PracticeLevelSelectionNode extends Node {
 
     const strings = StringManager.getInstance().getPracticeStrings();
     const a11y = StringManager.getInstance().getPracticeA11yStrings();
-
-    const levelName = (level: PracticeLevel): TReadOnlyProperty<string> => {
-      switch (level) {
-        case PracticeLevel.METRIC:
-          return strings.levels.metricStringProperty;
-        case PracticeLevel.IMPERIAL:
-          return strings.levels.imperialStringProperty;
-        case PracticeLevel.ZERO_ERROR:
-          return strings.levels.zeroErrorStringProperty;
-        default:
-          throw new Error(`Unhandled PracticeLevel: ${level}`);
-      }
-    };
 
     const levelDescription = (level: PracticeLevel): TReadOnlyProperty<string> => {
       switch (level) {
@@ -89,7 +77,7 @@ export class PracticeLevelSelectionNode extends Node {
           }),
         accessibleName: new PatternStringProperty(a11y.controls.levelButtonPatternStringProperty, {
           number: level.levelNumber,
-          name: levelName(level),
+          name: levelNameProperty(level),
         }),
         accessibleHelpText: a11y.controls.levelButtonHelpStringProperty,
         listener: () => model.startLevel(level),
@@ -120,7 +108,7 @@ export class PracticeLevelSelectionNode extends Node {
           maxWidth: BUTTON_SIZE + 20,
           visibleProperty: button.visibleProperty,
           children: [
-            new Text(levelName(level), {
+            new Text(levelNameProperty(level), {
               font: new PhetFont({ size: 15, weight: "bold" }),
               fill: VernierScalesColors.textColorProperty,
             }),

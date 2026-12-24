@@ -150,6 +150,22 @@ describe("snapping", () => {
     expect(model.measurementProperty.value).toBeCloseTo(10.02, 9);
   });
 
+  it("snaps as soon as it is switched on, and gives the true size back when switched off", () => {
+    const model = new VernierScaleModel(METRIC_FIFTIETH, 23.137);
+    model.snapToReadableEnabledProperty.value = true;
+    expect(model.measurementProperty.value).toBeCloseTo(23.14, 9);
+    model.snapToReadableEnabledProperty.value = false;
+    expect(model.measurementProperty.value).toBe(23.137);
+  });
+
+  it("snaps to the new scale when the scale changes", () => {
+    const model = new VernierScaleModel(METRIC_FIFTIETH, 23.14);
+    model.snapToReadableEnabledProperty.value = true;
+    model.specProperty.value = METRIC_TENTH;
+    expect(model.measurementProperty.value).toBeCloseTo(23.1, 9);
+    expect(model.readingErrorProperty.value).toBeCloseTo(0, 9);
+  });
+
   it("leaves continuous values alone while snap-to-readable is off", () => {
     const model = new VernierScaleModel(METRIC_FIFTIETH, 0);
     model.setMeasurement(23.137);

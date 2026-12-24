@@ -20,11 +20,12 @@
 
 import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { optionize } from "scenerystack/phet-core";
-import { Text, VBox, type VBoxOptions } from "scenerystack/scenery";
+import { HBox, type Node, Text, VBox, type VBoxOptions } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { StringManager } from "../../i18n/StringManager.js";
 import VernierScalesColors from "../../VernierScalesColors.js";
 import type { VernierScaleModel } from "../model/VernierScaleModel.js";
+import { ReadingFormat } from "../model/VernierScaleSpec.js";
 import {
   createErrorPercentProperty,
   createLeastCountStringProperty,
@@ -50,7 +51,7 @@ export class ReadingReadoutNode extends VBox {
       {
         showTrueValueProperty: null,
         readingFontSize: 26,
-        spacing: 4,
+        spacing: 2,
         align: "left",
       },
       providedOptions,
@@ -80,15 +81,25 @@ export class ReadingReadoutNode extends VBox {
 
     const readingText = new Text(rawReadingStringProperty, {
       font: new PhetFont({ size: options.readingFontSize, weight: "bold" }),
-      fill: VernierScalesColors.coincidenceColorProperty,
+      fill: VernierScalesColors.coincidenceTextColorProperty,
     });
 
+    // On one line, so that a zero error costs the column no extra height.
+    const headline = new HBox({ spacing: 8, children: [rawLabel, readingText] });
+
     // ── How it was arrived at ─────────────────────────────────────────────────
+    // An angular vernier is engraved in arcminutes, so its line is read off directly
+    // and there is no multiplication to show.
+    const decompositionPatternProperty = new DerivedProperty(
+      [model.specProperty, common.readingPatternStringProperty, common.angularReadingPatternStringProperty],
+      (spec, pattern, angularPattern) => (spec.format === ReadingFormat.ANGULAR ? angularPattern : pattern),
+    );
     const decompositionText = new Text(
-      new PatternStringProperty(common.readingPatternStringProperty, {
+      new PatternStringProperty(decompositionPatternProperty, {
         main: mainPartStringProperty,
         index: model.vernierLabelReadProperty,
         leastCount: leastCountStringProperty,
+        vernier: createReadingStringProperty(model.vernierLabelReadProperty, model.specProperty),
         reading: rawReadingStringProperty,
       }),
       {
@@ -110,7 +121,7 @@ export class ReadingReadoutNode extends VBox {
       },
     );
 
-    const children: Text[] = [rawLabel, readingText, decompositionText, correctedText];
+    const children: Node[] = [headline, decompositionText, correctedText];
 
     // ── The truth behind the reading ──────────────────────────────────────────
     if (options.showTrueValueProperty !== null) {

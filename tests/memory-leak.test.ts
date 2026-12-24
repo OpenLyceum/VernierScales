@@ -37,9 +37,11 @@ function disposeVernierScaleModel(model: VernierScaleModel): void {
   model.offsetTicksProperty.dispose();
   model.measurementRangeProperty.dispose();
 
+  model.measurementProperty.dispose();
+
   model.snapToReadableEnabledProperty.dispose();
   model.zeroErrorTicksProperty.dispose();
-  model.measurementProperty.dispose();
+  model.objectSizeProperty.dispose();
   model.specProperty.dispose();
 }
 

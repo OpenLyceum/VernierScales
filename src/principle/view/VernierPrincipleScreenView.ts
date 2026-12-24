@@ -8,7 +8,7 @@
 import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Range } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
-import { Node, Text, VBox } from "scenerystack/scenery";
+import { Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { NumberControl, PhetFont, ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { AquaRadioButtonGroup, Checkbox } from "scenerystack/sun";
@@ -29,6 +29,7 @@ import {
   createVernierDivisionStringProperty,
 } from "../../common/view/readingProperties.js";
 import { ScaleViewsNode } from "../../common/view/ScaleViewsNode.js";
+import { ScreenDisplayProperty } from "../../common/view/ScreenDisplayProperty.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { VernierScalesPreferencesModel } from "../../preferences/VernierScalesPreferencesModel.js";
 import VernierScalesColors from "../../VernierScalesColors.js";
@@ -43,6 +44,9 @@ const panelLabel = (stringProperty: TReadOnlyProperty<string>, size = 13): Text 
   new Text(stringProperty, { font: new PhetFont(size), fill: VernierScalesColors.textColorProperty });
 
 export class VernierPrincipleScreenView extends ScreenView {
+  /** Whether this screen draws the coincident-line guide; started from the preference. */
+  private readonly showCoincidenceMarkerProperty: ScreenDisplayProperty;
+
   public constructor(
     model: VernierPrincipleModel,
     preferences: VernierScalesPreferencesModel,
@@ -56,6 +60,8 @@ export class VernierPrincipleScreenView extends ScreenView {
     );
     super(options);
 
+    this.showCoincidenceMarkerProperty = new ScreenDisplayProperty(preferences.showCoincidenceMarkerProperty);
+
     const strings = StringManager.getInstance().getPrincipleStrings();
     const common = StringManager.getInstance().getCommonStrings();
     const a11y = StringManager.getInstance().getVernierPrincipleA11yStrings();
@@ -66,18 +72,22 @@ export class VernierPrincipleScreenView extends ScreenView {
       magnifiedVisibleProperty: preferences.startMagnifiedProperty,
       dragAccessibleName: a11y.controls.vernierStringProperty,
       dragAccessibleHelpText: a11y.controls.vernierHelpStringProperty,
-      coincidenceMarkerVisibleProperty: preferences.showCoincidenceMarkerProperty,
-      left: SCREEN_VIEW_MARGIN,
-      top: 70,
+      coincidenceMarkerVisibleProperty: this.showCoincidenceMarkerProperty,
     });
-    this.addChild(scaleViews);
 
     // ── Reading ───────────────────────────────────────────────────────────────
-    const readout = new ReadingReadoutNode(model.scale, {
-      left: SCREEN_VIEW_MARGIN,
-      top: scaleViews.bottom + 20,
-    });
-    this.addChild(readout);
+    const readout = new ReadingReadoutNode(model.scale);
+
+    // One column, so that the reading makes way when the magnified view is shown.
+    this.addChild(
+      new VBox({
+        align: "left",
+        spacing: 20,
+        children: [scaleViews, readout],
+        left: SCREEN_VIEW_MARGIN,
+        top: 70,
+      }),
+    );
 
     // ── Geometry selector (opt-in via Preferences / ?showVernierGeometry) ─────
     // Off by default: only the everyday direct vernier is available. Turning the
@@ -107,7 +117,7 @@ export class VernierPrincipleScreenView extends ScreenView {
     // Switching geometry is this screen's main teaching moment, so the change is
     // stated in words as well as shown — the visual difference between a direct
     // and an extended vernier is easy to see but hard to name.
-    const typeDescription = new Text(
+    const typeDescription = new RichText(
       new DerivedProperty(
         [
           model.vernierTypeProperty,
@@ -131,7 +141,7 @@ export class VernierPrincipleScreenView extends ScreenView {
       {
         font: new PhetFont(12),
         fill: VernierScalesColors.textColorProperty,
-        maxWidth: CONTROL_PANEL_WIDTH - 24,
+        lineWrap: CONTROL_PANEL_WIDTH - 24,
       },
     );
 
@@ -165,12 +175,12 @@ export class VernierPrincipleScreenView extends ScreenView {
     );
 
     // ── Derived facts about the current geometry ──────────────────────────────
-    const spanText = new Text(
+    const spanText = new RichText(
       new PatternStringProperty(strings.spanPatternStringProperty, {
         count: model.divisionsProperty,
         span: new DerivedProperty([model.scale.specProperty], (spec: VernierScaleSpec) => spanDivisions(spec)),
       }),
-      { font: new PhetFont(12), fill: VernierScalesColors.textColorProperty, maxWidth: CONTROL_PANEL_WIDTH - 24 },
+      { font: new PhetFont(12), fill: VernierScalesColors.textColorProperty, lineWrap: CONTROL_PANEL_WIDTH - 24 },
     );
 
     const vernierDivisionText = new Text(
@@ -191,7 +201,7 @@ export class VernierPrincipleScreenView extends ScreenView {
 
     // ── Coincidence marker toggle ─────────────────────────────────────────────
     const showCoincidenceCheckbox = new Checkbox(
-      preferences.showCoincidenceMarkerProperty,
+      this.showCoincidenceMarkerProperty,
       panelLabel(strings.showCoincidenceStringProperty),
       {
         accessibleName: a11y.controls.showCoincidenceStringProperty,
@@ -244,6 +254,6 @@ export class VernierPrincipleScreenView extends ScreenView {
   }
 
   public reset(): void {
-    // No view-side state to reset; everything on screen derives from the model.
+    this.showCoincidenceMarkerProperty.reset();
   }
 }

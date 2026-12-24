@@ -20,6 +20,7 @@ import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { Node } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { RewardNode, ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { TextPushButton } from "scenerystack/sun";
 import { GameAudioPlayer, LevelCompletedNode } from "scenerystack/vegas";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { VernierScalesPreferencesModel } from "../../preferences/VernierScalesPreferencesModel.js";
@@ -173,6 +174,13 @@ export class PracticeScreenView extends ScreenView {
       },
     );
     this.levelCompletedContainer.addChild(this.levelCompletedNode);
+
+    // The button that led here has just been hidden, and focus with it. vegas does
+    // not expose Continue, but it is the only button in the panel.
+    this.levelCompletedNode
+      .getSubtreeNodes()
+      .find((node) => node instanceof TextPushButton)
+      ?.focus();
   }
 
   /** Take the level result down and stop the stars. */

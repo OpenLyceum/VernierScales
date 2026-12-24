@@ -27,13 +27,13 @@
  */
 
 import { Multilink } from "scenerystack/axon";
-import { roundSymmetric } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { Node, type NodeOptions, Path, Text } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
+import { engravedVernierNumber } from "../../common/model/readingFormat.js";
 import type { VernierScaleModel } from "../../common/model/VernierScaleModel.js";
 import { leastCount, type VernierScaleSpec } from "../../common/model/VernierScaleSpec.js";
-import { vernierDivisionTicks, vernierLabel } from "../../common/model/vernier.js";
+import { vernierDivisionTicks, vernierLabel, wrapDegrees } from "../../common/model/vernier.js";
 import VernierScalesColors from "../../VernierScalesColors.js";
 import { PROTRACTOR_RADIUS, SCALE_LABEL_FONT_SIZE } from "../../VernierScalesConstants.js";
 
@@ -151,9 +151,6 @@ export class ProtractorNode extends Node {
     const firstDegree = Math.ceil(from);
     const lastDegree = Math.floor(to);
     for (let degree = firstDegree; degree <= lastDegree; degree++) {
-      if (degree < 0) {
-        continue;
-      }
       const isMajor = degree % 5 === 0;
       const length = isMajor ? DEGREE_TICK_MAJOR : DEGREE_TICK;
       const theta = relative(degree);
@@ -166,7 +163,7 @@ export class ProtractorNode extends Node {
       if (isMajor) {
         const labelRadius = DIAL_RADIUS + length + 10;
         this.labelsLayer.addChild(
-          new Text(String(degree), {
+          new Text(String(wrapDegrees(degree)), {
             font: new PhetFont(SCALE_LABEL_FONT_SIZE),
             fill: VernierScalesColors.scaleLabelColorProperty,
             centerX: labelRadius * cos,
@@ -199,14 +196,13 @@ export class ProtractorNode extends Node {
       // indices — and every division is labelled so an odd-index coincidence still
       // shows the number a reader would transcribe.
       const labelIndex = index === spec.divisions ? spec.divisions : vernierLabel(index, spec.type, spec.divisions);
-      const arcminutes = roundSymmetric(labelIndex * leastCount(spec) * 60);
       const labelRadius = DIAL_RADIUS - VERNIER_TICK - 9;
       this.labelsLayer.addChild(
-        new Text(String(arcminutes), {
+        new Text(String(engravedVernierNumber(labelIndex, spec)), {
           font: new PhetFont(SCALE_LABEL_FONT_SIZE - 1),
           fill:
             index === coincidentIdx
-              ? VernierScalesColors.coincidenceColorProperty
+              ? VernierScalesColors.coincidenceTextColorProperty
               : VernierScalesColors.scaleLabelColorProperty,
           centerX: labelRadius * cos,
           centerY: labelRadius * sin,

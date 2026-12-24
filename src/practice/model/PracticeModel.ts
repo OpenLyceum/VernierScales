@@ -41,6 +41,7 @@
 import {
   BooleanProperty,
   DerivedProperty,
+  Emitter,
   EnumerationProperty,
   NumberProperty,
   type ReadOnlyProperty,
@@ -54,6 +55,7 @@ import { parseReading } from "../../common/model/readingFormat.js";
 import { VernierScaleModel } from "../../common/model/VernierScaleModel.js";
 import {
   canonicalRange,
+  fromSpecUnits,
   INCH_128,
   INCH_THOU,
   METRIC_FIFTIETH,
@@ -62,7 +64,7 @@ import {
   ticksToCanonical,
   type VernierScaleSpec,
 } from "../../common/model/VernierScaleSpec.js";
-import { MAX_ZERO_ERROR_TICKS } from "../../VernierScalesConstants.js";
+import { MAGNIFIED_WINDOW_DIVISIONS, MAX_ZERO_ERROR_TICKS } from "../../VernierScalesConstants.js";
 
 /** How many readings make up one level. */
 export const CHALLENGES_PER_LEVEL = 5;
@@ -184,11 +186,19 @@ const specsForLevel = (level: PracticeLevel): readonly VernierScaleSpec[] => {
 };
 
 /**
- * Keep generated challenges clear of the very ends of the scale, where the vernier
+ * Keep generated challenges clear of the far end of the scale, where the vernier
  * would hang off the end of the main scale and there would be nothing to read
- * against.
+ * against. The near end is covered by the one-division minimum in
+ * {@link PracticeModel.newChallenge}.
  */
 const USABLE_RANGE_FRACTION = 0.35;
+
+/**
+ * How far the magnified view may be centred from the coincident line, in main
+ * divisions. One division inside the edge of the window, so that the line is always
+ * in the view and never cut off by it.
+ */
+const MAX_MAGNIFIER_OFFSET_DIVISIONS = MAGNIFIED_WINDOW_DIVISIONS / 2 - 1;
 
 export class PracticeModel implements TModel {
   /** The instrument being read. Its spec changes with every challenge. */
@@ -237,6 +247,20 @@ export class PracticeModel implements TModel {
   public readonly answerStateProperty = new EnumerationProperty(AnswerState.PENDING);
 
   /**
+   * Fires after every check, once the state above is up to date. A second
+   * unreadable answer in a row leaves {@link answerStateProperty} as it was, so the
+   * Property alone cannot tell a listener that the student has checked again.
+   */
+  public readonly answerCheckedEmitter = new Emitter();
+
+  /**
+   * Where the magnified view is centred, in main divisions from the coincident
+   * line. Drawn afresh for every challenge: a view centred on the line itself would
+   * point at the answer.
+   */
+  public readonly magnifierOffsetProperty = new NumberProperty(0);
+
+  /**
    * Best time on each level, in seconds, or null if the level has never been
    * played perfectly. Following PhET convention a time is only recorded for a
    * perfect score, so that rushing through wrong answers cannot set a record.
@@ -280,6 +304,7 @@ export class PracticeModel implements TModel {
 
     if (parsed === null) {
       this.answerStateProperty.value = AnswerState.UNPARSEABLE;
+      this.answerCheckedEmitter.emit();
       return;
     }
 
@@ -300,6 +325,7 @@ export class PracticeModel implements TModel {
       this.answerStateProperty.value = AnswerState.INCORRECT;
       this.gameStateProperty.value = attempt === 1 ? GameState.TRY_AGAIN : GameState.SHOW_ANSWER;
     }
+    this.answerCheckedEmitter.emit();
   }
 
   /**
@@ -403,9 +429,16 @@ export class PracticeModel implements TModel {
     // *displayed* offset — not the true size — is what lands on a readable value.
     this.scale.zeroErrorTicksProperty.value = level === PracticeLevel.ZERO_ERROR ? nonZeroErrorTicks() : 0;
 
-    const usableRange = canonicalRange(spec) * USABLE_RANGE_FRACTION;
-    this.scale.setMeasurement(dotRandom.nextDouble() * usableRange);
+    // At least one main division, which is more than any zero error: a smaller size
+    // could put the vernier's zero left of the main zero, where there are no marks.
+    const smallest = fromSpecUnits(spec, spec.mainDivision);
+    this.scale.setMeasurement(dotRandom.nextDoubleBetween(smallest, canonicalRange(spec) * USABLE_RANGE_FRACTION));
     this.scale.snapToReadable();
+
+    this.magnifierOffsetProperty.value = dotRandom.nextDoubleBetween(
+      -MAX_MAGNIFIER_OFFSET_DIVISIONS,
+      MAX_MAGNIFIER_OFFSET_DIVISIONS,
+    );
 
     this.answerTextProperty.value = "";
     this.answerStateProperty.value = AnswerState.PENDING;
@@ -424,9 +457,10 @@ export class PracticeModel implements TModel {
       bestScore.value = score;
     }
 
-    // A time is only a record if the level was played perfectly; otherwise the
-    // quickest route to a "best time" would be to answer everything wrong.
-    if (score === PERFECT_SCORE) {
+    // A time is only a record if the student was being timed and played the level
+    // perfectly; otherwise the quickest route to a "best time" would be to answer
+    // everything wrong.
+    if (this.timerEnabledProperty.value && score === PERFECT_SCORE) {
       const elapsed = this.gameTimer.elapsedTimeProperty.value;
       const previousBest = this.bestTime(level);
       this.isNewBestTimeProperty.value = previousBest === null || elapsed < previousBest;

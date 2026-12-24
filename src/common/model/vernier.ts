@@ -73,6 +73,9 @@ export class VernierType extends EnumerationValue {
  */
 const positiveModulo = (value: number, modulus: number): number => ((value % modulus) + modulus) % modulus;
 
+/** The number a circular scale carries at `degrees`: 365 is engraved 5, and -5 is 355. */
+export const wrapDegrees = (degrees: number): number => positiveModulo(degrees, 360);
+
 /**
  * How many main divisions the vernier scale spans end to end. This single
  * number is what distinguishes the three types.
@@ -168,6 +171,18 @@ export const vernierLabelRead = (offsetTicks: number, n: number): number =>
 export const coincidentIndex = (offsetTicks: number, type: VernierType, n: number): number => {
   const label = vernierLabelRead(offsetTicks, n);
   return hasReversedNumbering(type) ? positiveModulo(-label, n) : label;
+};
+
+/**
+ * How far vernier tick `index` sits from its nearest main-scale mark, in ticks:
+ * positive when the vernier tick is to the right of it, zero when they line up.
+ *
+ * This is what an eye compares along the scale, so it is what a description of
+ * the scales has to say to a reader who cannot see them.
+ */
+export const misalignmentTicks = (offsetTicks: number, index: number, type: VernierType, n: number): number => {
+  const position = offsetTicks + index * vernierDivisionTicks(type, n);
+  return position - n * roundSymmetric(position / n);
 };
 
 /**

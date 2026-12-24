@@ -105,9 +105,20 @@ const VernierScalesColors = {
     projector: "#1c4f8b",
   }),
 
-  /** The coincident tick and its readout — the answer the sim is pointing at. */
+  /** The coincident tick — the answer the sim is pointing at. For lines and shapes; see below for text. */
   coincidenceColorProperty: new ProfileColorProperty(VernierScalesNamespace, "coincidence", {
     default: "#d81b60",
+    projector: "#c2185b",
+  }),
+
+  /**
+   * Text in the coincidence hue: the reading, the coincident number, the zero-error
+   * prompt. Lighter than the tick in default mode, where text on the dark background,
+   * panel and scale face needs 4.5:1. The tick is also drawn on light instrument
+   * metal, so it cannot share this shade.
+   */
+  coincidenceTextColorProperty: new ProfileColorProperty(VernierScalesNamespace, "coincidenceText", {
+    default: "#ff5c93",
     projector: "#c2185b",
   }),
 
@@ -143,7 +154,7 @@ const VernierScalesColors = {
 
   /** Feedback for an incorrect answer on the Practice screen. */
   incorrectColorProperty: new ProfileColorProperty(VernierScalesNamespace, "incorrect", {
-    default: "#e53935",
+    default: "#ff6b66",
     projector: "#c62828",
   }),
 
@@ -162,6 +173,12 @@ const VernierScalesColors = {
   controlSurfaceDisabledColorProperty: new ProfileColorProperty(VernierScalesNamespace, "controlSurfaceDisabled", {
     default: "#cccccc",
     projector: "#cccccc",
+  }),
+
+  /** Highlight behind selected text in an editable input field. */
+  textSelectionColorProperty: new ProfileColorProperty(VernierScalesNamespace, "textSelection", {
+    default: "#a8cdf8",
+    projector: "#a8cdf8",
   }),
 
   /** Text on light control surfaces: combo items, flat-button labels, field values, preferences. */

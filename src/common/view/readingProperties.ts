@@ -13,8 +13,17 @@
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { localeProperty } from "scenerystack/joist";
 import { StringManager } from "../../i18n/StringManager.js";
-import { formatLeastCount, formatReading, unitSymbol } from "../model/readingFormat.js";
-import { leastCount, toSpecUnits, type VernierScaleSpec } from "../model/VernierScaleSpec.js";
+import {
+  engravedVernierNumber,
+  formatDecimal,
+  formatLeastCount,
+  formatReading,
+  formatReadingError,
+  formatSignedReading,
+  formatTrueValue,
+  unitSymbol,
+} from "../model/readingFormat.js";
+import { toSpecUnits, type VernierScaleSpec } from "../model/VernierScaleSpec.js";
 
 /**
  * PhET locale codes use an underscore (`zh_CN`); BCP 47 — and therefore `Intl` —
@@ -22,7 +31,7 @@ import { leastCount, toSpecUnits, type VernierScaleSpec } from "../model/Vernier
  * rather than throwing, since a bad separator is a cosmetic problem and a thrown
  * RangeError in a readout is not.
  */
-const intlLocale = (locale: string): string => locale.replace("_", "-");
+export const intlLocale = (locale: string): string => locale.replace("_", "-");
 
 /** A reading in ticks, rendered with its unit in the current locale. */
 export const createReadingStringProperty = (
@@ -62,11 +71,7 @@ export const createVernierDivisionStringProperty = (
 
 /** A raw value in spec units with the spec's unit symbol and decimal places. */
 const formatDecimalWithUnit = (value: number, spec: VernierScaleSpec, locale: string): string =>
-  `${new Intl.NumberFormat(locale, {
-    minimumFractionDigits: spec.decimalPlaces,
-    maximumFractionDigits: spec.decimalPlaces,
-    useGrouping: false,
-  }).format(value)} ${unitSymbol(spec)}`;
+  `${formatDecimal(value, spec.decimalPlaces, locale)} ${unitSymbol(spec)}`;
 
 /**
  * The localized display name of whichever scale preset is active.
@@ -107,32 +112,33 @@ export const scaleNameProperties = (): Record<string, TReadOnlyProperty<string>>
   };
 };
 
-/**
- * The resolution error, signed, in the scale's own units.
- *
- * Always signed: a reading 0.006 mm *under* the truth is a different lesson from
- * one 0.006 mm over, and an unsigned figure hides which way the rounding went.
- */
+/** The number engraved beside the coincident line; see {@link engravedVernierNumber}. */
+export const createCoincidentNumberProperty = (
+  vernierLabelReadProperty: TReadOnlyProperty<number>,
+  specProperty: TReadOnlyProperty<VernierScaleSpec>,
+): TReadOnlyProperty<number> =>
+  new DerivedProperty([vernierLabelReadProperty, specProperty], (label, spec) => engravedVernierNumber(label, spec));
+
+/** The resolution error, signed; see {@link formatReadingError}. */
 export const createReadingErrorValueProperty = (
   readingErrorProperty: TReadOnlyProperty<number>,
   specProperty: TReadOnlyProperty<VernierScaleSpec>,
 ): TReadOnlyProperty<string> =>
-  new DerivedProperty([readingErrorProperty, specProperty, localeProperty], (errorTicks, spec, locale) => {
-    const formatted = new Intl.NumberFormat(intlLocale(locale), {
-      minimumFractionDigits: spec.decimalPlaces + 1,
-      maximumFractionDigits: spec.decimalPlaces + 1,
-      signDisplay: "exceptZero",
-      useGrouping: false,
-    }).format(errorTicks * leastCount(spec));
-    return `${formatted} ${unitSymbol(spec)}`;
-  });
+  new DerivedProperty([readingErrorProperty, specProperty, localeProperty], (errorTicks, spec, locale) =>
+    formatReadingError(errorTicks, spec, intlLocale(locale)),
+  );
 
 /** The reading error as a percentage of one least count, e.g. `-38%`. */
 export const createErrorPercentProperty = (
   readingErrorProperty: TReadOnlyProperty<number>,
 ): TReadOnlyProperty<string> =>
   new DerivedProperty([readingErrorProperty, localeProperty], (error, locale) =>
-    new Intl.NumberFormat(intlLocale(locale), { style: "percent", maximumFractionDigits: 0 }).format(error),
+    // "negative" leaves the sign off a value that rounds to zero; the default prints `-0%`.
+    new Intl.NumberFormat(intlLocale(locale), {
+      style: "percent",
+      maximumFractionDigits: 0,
+      signDisplay: "negative",
+    }).format(error),
   );
 
 /** The true (unquantised) size, rendered in the active scale's units. */
@@ -140,16 +146,9 @@ export const createTrueValueStringProperty = (
   measurementProperty: TReadOnlyProperty<number>,
   specProperty: TReadOnlyProperty<VernierScaleSpec>,
 ): TReadOnlyProperty<string> =>
-  new DerivedProperty([measurementProperty, specProperty, localeProperty], (measurement, spec, locale) => {
-    // One more decimal place than the scale can resolve, so the true value reads
-    // as visibly finer than the reading rather than looking identical to it.
-    const specValue = toSpecUnits(spec, measurement);
-    return `${new Intl.NumberFormat(intlLocale(locale), {
-      minimumFractionDigits: spec.decimalPlaces + 1,
-      maximumFractionDigits: spec.decimalPlaces + 1,
-      useGrouping: false,
-    }).format(specValue)} ${unitSymbol(spec)}`;
-  });
+  new DerivedProperty([measurementProperty, specProperty, localeProperty], (measurement, spec, locale) =>
+    formatTrueValue(toSpecUnits(spec, measurement), spec, intlLocale(locale)),
+  );
 
 /**
  * A signed quantity in ticks (zero error, for example), rendered like a reading
@@ -159,12 +158,6 @@ export const createSignedReadingStringProperty = (
   ticksProperty: TReadOnlyProperty<number>,
   specProperty: TReadOnlyProperty<VernierScaleSpec>,
 ): TReadOnlyProperty<string> =>
-  new DerivedProperty([ticksProperty, specProperty, localeProperty], (ticks, spec, locale) => {
-    const formatted = new Intl.NumberFormat(intlLocale(locale), {
-      minimumFractionDigits: spec.decimalPlaces,
-      maximumFractionDigits: spec.decimalPlaces,
-      signDisplay: "exceptZero",
-      useGrouping: false,
-    }).format(ticks * leastCount(spec));
-    return `${formatted} ${unitSymbol(spec)}`;
-  });
+  new DerivedProperty([ticksProperty, specProperty, localeProperty], (ticks, spec, locale) =>
+    formatSignedReading(ticks, spec, intlLocale(locale)),
+  );

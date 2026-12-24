@@ -10,7 +10,11 @@
 
 import { DerivedProperty, PatternStringProperty } from "scenerystack/axon";
 import { ScreenSummaryContent } from "scenerystack/sim";
-import { createMainPartStringProperty, createReadingStringProperty } from "../../common/view/readingProperties.js";
+import {
+  createCoincidentNumberProperty,
+  createMainPartStringProperty,
+  createReadingStringProperty,
+} from "../../common/view/readingProperties.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import { Instrument, type InstrumentsModel } from "../model/InstrumentsModel.js";
 
@@ -55,8 +59,8 @@ export class InstrumentsScreenSummaryContent extends ScreenSummaryContent {
         index: new DerivedProperty(
           [
             model.instrumentProperty,
-            model.micrometer.vernierLabelReadProperty,
-            model.protractor.vernierLabelReadProperty,
+            createCoincidentNumberProperty(model.micrometer.vernierLabelReadProperty, model.micrometer.specProperty),
+            createCoincidentNumberProperty(model.protractor.vernierLabelReadProperty, model.protractor.specProperty),
           ],
           (instrument, micrometer, protractor) => (instrument === Instrument.MICROMETER ? micrometer : protractor),
         ),

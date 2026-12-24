@@ -13,7 +13,8 @@
  * quietly hand out points for a reading got wrong twice.
  */
 
-import { describe, expect, it } from "vitest";
+import { dotRandom } from "scenerystack/dot";
+import { describe, expect, it, vi } from "vitest";
 import { formatReading } from "../src/common/model/readingFormat.js";
 import { canonicalRange, leastCount, ReadingFormat } from "../src/common/model/VernierScaleSpec.js";
 import {
@@ -26,6 +27,7 @@ import {
   PracticeLevel,
   PracticeModel,
 } from "../src/practice/model/PracticeModel.js";
+import { MAGNIFIED_WINDOW_DIVISIONS } from "../src/VernierScalesConstants.js";
 
 /** Type the exactly-correct answer for whatever challenge is on screen. */
 const answerCorrectly = (model: PracticeModel): void => {
@@ -111,6 +113,32 @@ describe("challenge generation", () => {
     }
   });
 
+  it("never puts the vernier's zero left of the main zero", () => {
+    // dotRandom.nextDoubleBetween at its lower bound is the smallest size there is.
+    vi.spyOn(dotRandom, "nextDoubleBetween").mockImplementation((min) => min);
+    const model = new PracticeModel();
+    for (const level of PracticeLevel.enumeration.values) {
+      model.levelProperty.value = level;
+      for (let draw = 0; draw < 100; draw++) {
+        model.newChallenge();
+        expect(model.scale.rawReadingTicksProperty.value).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("points the magnified view somewhere different each time, with the coincidence in it", () => {
+    const model = new PracticeModel();
+    const offsets = Array.from({ length: 200 }, () => {
+      model.newChallenge();
+      return model.magnifierOffsetProperty.value;
+    });
+    expect(Math.min(...offsets)).toBeLessThan(-1);
+    expect(Math.max(...offsets)).toBeGreaterThan(1);
+    for (const offset of offsets) {
+      expect(Math.abs(offset)).toBeLessThan(MAGNIFIED_WINDOW_DIVISIONS / 2);
+    }
+  });
+
   it("clears the previous answer with every new challenge", () => {
     const model = new PracticeModel();
     model.startLevel(PracticeLevel.METRIC);
@@ -154,6 +182,22 @@ describe("marking", () => {
     model.answerTextProperty.value = "not a number";
     model.checkAnswer();
     expect(model.answerStateProperty.value).toBe(AnswerState.UNPARSEABLE);
+  });
+
+  it("reports every check, including a second unreadable answer in a row", () => {
+    const model = new PracticeModel();
+    model.startLevel(PracticeLevel.METRIC);
+    let checks = 0;
+    model.answerCheckedEmitter.addListener(() => {
+      checks++;
+    });
+    model.answerTextProperty.value = "abc";
+    model.checkAnswer();
+    model.checkAnswer();
+    expect(checks).toBe(2);
+    answerCorrectly(model);
+    model.checkAnswer();
+    expect(checks).toBe(3);
   });
 
   it("expects the corrected value on the zero-error level", () => {
@@ -335,6 +379,7 @@ describe("scoring", () => {
 
   it("records a best time only for a perfect level", () => {
     const model = new PracticeModel();
+    model.timerEnabledProperty.value = true;
 
     playLevel(model, PracticeLevel.METRIC, false);
     expect(model.bestTime(PracticeLevel.METRIC)).toBeNull();
@@ -343,6 +388,13 @@ describe("scoring", () => {
     playLevel(model, PracticeLevel.METRIC, true);
     expect(model.bestTime(PracticeLevel.METRIC)).not.toBeNull();
     expect(model.isNewBestTimeProperty.value).toBe(true);
+  });
+
+  it("records no time for a level played with the timer off", () => {
+    const model = new PracticeModel();
+    playLevel(model, PracticeLevel.METRIC, true);
+    expect(model.bestTime(PracticeLevel.METRIC)).toBeNull();
+    expect(model.isNewBestTimeProperty.value).toBe(false);
   });
 });
 

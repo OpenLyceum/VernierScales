@@ -11,7 +11,7 @@
 
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
-import { Node, Text, VBox } from "scenerystack/scenery";
+import { Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { PhetFont, ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { AquaRadioButtonGroup, Checkbox } from "scenerystack/sun";
@@ -19,6 +19,7 @@ import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/VernierScalesButtonO
 import { VernierScalesPanel } from "../../common/VernierScalesPanel.js";
 import { ReadingReadoutNode } from "../../common/view/ReadingReadoutNode.js";
 import { ScaleViewsNode } from "../../common/view/ScaleViewsNode.js";
+import { ScreenDisplayProperty } from "../../common/view/ScreenDisplayProperty.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { VernierScalesPreferencesModel } from "../../preferences/VernierScalesPreferencesModel.js";
 import VernierScalesColors from "../../VernierScalesColors.js";
@@ -35,6 +36,9 @@ const panelLabel = (stringProperty: TReadOnlyProperty<string>, size = 13): Text 
   new Text(stringProperty, { font: new PhetFont(size), fill: VernierScalesColors.textColorProperty });
 
 export class InstrumentsScreenView extends ScreenView {
+  /** Whether this screen shows the true size; started from the preference. */
+  private readonly showTrueValueProperty: ScreenDisplayProperty;
+
   public constructor(
     model: InstrumentsModel,
     preferences: VernierScalesPreferencesModel,
@@ -47,6 +51,8 @@ export class InstrumentsScreenView extends ScreenView {
       providedOptions,
     );
     super(options);
+
+    this.showTrueValueProperty = new ScreenDisplayProperty(preferences.showTrueValueProperty);
 
     const strings = StringManager.getInstance().getInstrumentsStrings();
     const common = StringManager.getInstance().getCommonStrings();
@@ -84,39 +90,40 @@ export class InstrumentsScreenView extends ScreenView {
       magnifiedVisibleProperty: preferences.startMagnifiedProperty,
       dragAccessibleName: a11y.controls.scaleStringProperty,
       dragAccessibleHelpText: a11y.controls.scaleHelpStringProperty,
-      left: SCREEN_VIEW_MARGIN,
-      top: 236,
-      visibleProperty: showingMicrometerProperty,
     });
-    this.addChild(micrometerScales);
 
     const protractorScales = new ScaleViewsNode(model.protractor, {
       interactive: true,
       magnifiedVisibleProperty: preferences.startMagnifiedProperty,
       dragAccessibleName: a11y.controls.scaleStringProperty,
       dragAccessibleHelpText: a11y.controls.scaleHelpStringProperty,
-      left: SCREEN_VIEW_MARGIN,
-      top: 236,
-      visibleProperty: showingProtractorProperty,
     });
-    this.addChild(protractorScales);
 
     // ── Readouts ──────────────────────────────────────────────────────────────
     const micrometerReadout = new ReadingReadoutNode(model.micrometer, {
-      showTrueValueProperty: preferences.showTrueValueProperty,
-      left: SCREEN_VIEW_MARGIN,
-      top: micrometerScales.bottom + 14,
-      visibleProperty: showingMicrometerProperty,
+      showTrueValueProperty: this.showTrueValueProperty,
     });
-    this.addChild(micrometerReadout);
 
     const protractorReadout = new ReadingReadoutNode(model.protractor, {
-      showTrueValueProperty: preferences.showTrueValueProperty,
-      left: SCREEN_VIEW_MARGIN,
-      top: protractorScales.bottom + 14,
-      visibleProperty: showingProtractorProperty,
+      showTrueValueProperty: this.showTrueValueProperty,
     });
-    this.addChild(protractorReadout);
+
+    // One column each, so that the reading makes way when the magnified view is shown.
+    const columnOptions = { align: "left", spacing: 14, left: SCREEN_VIEW_MARGIN, top: 236 } as const;
+    this.addChild(
+      new VBox({
+        ...columnOptions,
+        children: [micrometerScales, micrometerReadout],
+        visibleProperty: showingMicrometerProperty,
+      }),
+    );
+    this.addChild(
+      new VBox({
+        ...columnOptions,
+        children: [protractorScales, protractorReadout],
+        visibleProperty: showingProtractorProperty,
+      }),
+    );
 
     // ── Controls ──────────────────────────────────────────────────────────────
     const instrumentRadioGroup = new AquaRadioButtonGroup(
@@ -134,21 +141,21 @@ export class InstrumentsScreenView extends ScreenView {
       },
     );
 
-    const micrometerNote = new Text(strings.micrometerNoteStringProperty, {
-      font: new PhetFont(11),
+    const micrometerNote = new RichText(strings.micrometerNoteStringProperty, {
+      font: new PhetFont(12),
       fill: VernierScalesColors.textColorProperty,
-      maxWidth: CONTROL_PANEL_WIDTH - 24,
+      lineWrap: CONTROL_PANEL_WIDTH - 24,
       visibleProperty: showingMicrometerProperty,
     });
-    const protractorNote = new Text(strings.protractorNoteStringProperty, {
-      font: new PhetFont(11),
+    const protractorNote = new RichText(strings.protractorNoteStringProperty, {
+      font: new PhetFont(12),
       fill: VernierScalesColors.textColorProperty,
-      maxWidth: CONTROL_PANEL_WIDTH - 24,
+      lineWrap: CONTROL_PANEL_WIDTH - 24,
       visibleProperty: showingProtractorProperty,
     });
 
     const showTrueValueCheckbox = new Checkbox(
-      preferences.showTrueValueProperty,
+      this.showTrueValueProperty,
       panelLabel(common.showTrueValueStringProperty),
       {
         accessibleName: a11y.controls.showTrueValueStringProperty,
@@ -205,6 +212,6 @@ export class InstrumentsScreenView extends ScreenView {
   }
 
   public reset(): void {
-    // No view-side state to reset; everything on screen derives from the model.
+    this.showTrueValueProperty.reset();
   }
 }

@@ -14,6 +14,7 @@
     "magnified": "Vue agrandie",
     "showTrueValue": "Afficher la valeur vraie",
     "readingPattern": "{{main}} + {{index}} × {{leastCount}} = {{reading}}",
+    "angularReadingPattern": "{{main}} + {{vernier}} = {{reading}}",
     "errorPattern": "{{value}} ({{percent}} d’une résolution)",
     "scales": {
       "metricTenth": "Métrique, 0,1 mm",
@@ -101,6 +102,10 @@
     "ends": "Aller à zéro ou en fin de course"
   },
   "a11y": {
+    "common": {
+      "sliderValue": "{{reading}}, le trait {{index}} du vernier coïncide",
+      "sliderValueWithZeroError": "L'échelle indique {{raw}}, le trait {{index}} du vernier coïncide, mesure corrigée {{reading}}"
+    },
     "principle": {
       "screenSummary": {
         "playArea": "Une règle principale traverse la zone de jeu, avec un vernier qui coulisse en dessous. Une vue agrandie montre la région autour du trait où les deux échelles coïncident.",
@@ -124,6 +129,7 @@
         "interactionHint": "Déplacez les becs et lisez la mesure sur les deux échelles."
       },
       "currentDetails": "Mesure avec {{mode}} sur l'échelle {{scale}}. La règle principale dépasse {{main}}, le trait {{index}} coïncide, et la mesure est {{reading}}.",
+      "currentDetailsWithZeroError": "Mesure avec {{mode}} sur l'échelle {{scale}}. La règle principale dépasse {{main}} et le trait {{index}} coïncide, donc l'échelle indique {{raw}}. L'erreur de zéro est {{zeroError}}, donc la mesure corrigée est {{reading}}.",
       "controls": {
         "jaws": "Becs du pied à coulisse",
         "jawsHelp": "Les flèches droite et gauche ouvrent et ferment les becs d'une résolution. Page précédente et Page suivante les déplacent d'une division principale.",
@@ -151,18 +157,24 @@
     },
     "practice": {
       "screenSummary": {
-        "playArea": "Un jeu de cinq défis. Un instrument est réglé sur une valeur que vous devez lire, affiché sur toute la largeur avec une vue agrandie du trait qui coïncide en dessous.",
+        "playArea": "Un jeu de cinq défis. Un instrument est réglé sur une valeur que vous devez lire, affiché sur toute la largeur avec une vue agrandie d'une partie des échelles en dessous.",
         "controlArea": "La zone de contrôle comporte un champ pour votre réponse, des boutons pour la vérifier et pour continuer, une barre d'état indiquant le niveau, le numéro du défi et le score, et un bouton Tout réinitialiser.",
         "interactionHint": "Choisissez un niveau, lisez l'instrument, saisissez sa valeur et vérifiez votre réponse."
       },
       "currentDetails": {
-        "levelSelection": "Choix du niveau. Trois niveaux sont proposés : Métrique, Impérial et Avec erreur de zéro.",
+        "levelSelection": "Choix du niveau. Niveaux proposés : {{levels}}.",
         "challenge": "Niveau {{level}}, défi {{challenge}} sur {{total}}, échelle {{scale}}. Score {{score}} sur {{perfect}}.",
         "levelCompleted": "Niveau {{level}} terminé, avec un score de {{score}} sur {{perfect}}."
       },
+      "evidence": {
+        "summary": "Le zéro du vernier est au niveau du trait {{lower}} de la règle principale ou au-delà, et avant le trait {{upper}}. Position de quelques traits du vernier, chacun comparé au trait le plus proche de la règle principale : {{lines}}.",
+        "lineLeft": "le trait {{index}} est {{distance}} à gauche",
+        "lineRight": "le trait {{index}} est {{distance}} à droite",
+        "lineAligned": "le trait {{index}} est aligné"
+      },
       "controls": {
         "answer": "Votre réponse",
-        "answerHelp": "Saisissez la lecture, puis activez le bouton Vérifier.",
+        "answerHelp": "Saisissez la lecture, puis appuyez sur Entrée ou activez le bouton Vérifier.",
         "check": "Vérifier la réponse",
         "tryAgain": "Réessayer cette lecture",
         "showAnswer": "Afficher la lecture",
@@ -177,6 +189,7 @@
         "unparseable": "Ce n'est pas une lecture que cet instrument peut donner.",
         "revealed": "La lecture est {{reading}}.",
         "levelStarted": "Niveau {{level}} commencé. Défi 1 sur {{total}}.",
+        "challengeStarted": "Défi {{challenge}} sur {{total}}.",
         "levelCompleted": "Niveau terminé. Vous avez obtenu {{score}} sur {{perfect}}."
       },
       "keyboardHelp": {
@@ -186,7 +199,7 @@
         "answerField": "Aller au champ de réponse",
         "answerFieldDescription": "Utilisez Tab pour atteindre le champ de réponse et saisissez la valeur lue sur l’instrument.",
         "checkAnswer": "Vérifier la réponse",
-        "checkAnswerDescription": "Utilisez Tab pour atteindre le bouton de vérification puis appuyez sur Espace ou Entrée."
+        "checkAnswerDescription": "Appuyez sur Entrée dans le champ de réponse, ou utilisez Tab pour atteindre le bouton Vérifier puis appuyez sur Espace ou Entrée."
       }
     }
   },

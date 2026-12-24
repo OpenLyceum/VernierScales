@@ -120,6 +120,11 @@ export class StringManager {
     return stringProperties.practice;
   }
 
+  /** Accessibility strings shared by every screen with a movable vernier. */
+  public getCommonA11yStrings() {
+    return stringProperties.a11y.common;
+  }
+
   /** Accessibility strings for the Vernier Principle screen. */
   public getVernierPrincipleA11yStrings() {
     return stringProperties.a11y.principle;

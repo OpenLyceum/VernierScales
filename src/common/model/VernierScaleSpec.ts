@@ -70,6 +70,14 @@ export type VernierScaleSpec = {
   readonly decimalPlaces: number;
 
   /**
+   * Decimal places for the *true* size and the reading error, whatever the format.
+   * Fine enough that a fraction of a least count is visible: one place beyond a
+   * decimal scale's readings, four for a fractional-inch one. An angular scale
+   * writes both in arcminutes, so there it counts places of an arcminute.
+   */
+  readonly trueValuePlaces: number;
+
+  /**
    * Ticks in one whole unit, for {@link ReadingFormat.FRACTIONAL} — the
    * denominator a reading is expressed over before reduction (128 for a
    * 1/128 in caliper). Ignored for the other formats.
@@ -133,6 +141,13 @@ export const ticksToCanonical = (spec: VernierScaleSpec, ticks: number): number 
 /** The scale's full travel, in canonical units. */
 export const canonicalRange = (spec: VernierScaleSpec): number => fromSpecUnits(spec, spec.range);
 
+/**
+ * Jaw travel of every caliper here, in inches. One figure for the metric and inch
+ * scales alike, because they are engraved on the same beam: a part measured at the
+ * end of one scale must still fit when the other is chosen.
+ */
+const CALIPER_TRAVEL_IN = 6;
+
 // ── Metric calipers ───────────────────────────────────────────────────────────
 
 /** Student caliper: 10 divisions over 9 mm. The one every textbook draws first. */
@@ -145,8 +160,9 @@ export const METRIC_TENTH: VernierScaleSpec = {
   quantity: ScaleQuantity.LENGTH_MM,
   format: ReadingFormat.DECIMAL,
   decimalPlaces: 1,
+  trueValuePlaces: 2,
   ticksPerUnit: 0,
-  range: 150,
+  range: CALIPER_TRAVEL_IN * MILLIMETRES_PER_INCH,
 };
 
 /**
@@ -163,8 +179,9 @@ export const METRIC_TWENTIETH: VernierScaleSpec = {
   quantity: ScaleQuantity.LENGTH_MM,
   format: ReadingFormat.DECIMAL,
   decimalPlaces: 2,
+  trueValuePlaces: 3,
   ticksPerUnit: 0,
-  range: 150,
+  range: CALIPER_TRAVEL_IN * MILLIMETRES_PER_INCH,
 };
 
 /** The usual precision caliper: 50 divisions over 49 mm, reading 0.02 mm. */
@@ -177,8 +194,9 @@ export const METRIC_FIFTIETH: VernierScaleSpec = {
   quantity: ScaleQuantity.LENGTH_MM,
   format: ReadingFormat.DECIMAL,
   decimalPlaces: 2,
+  trueValuePlaces: 3,
   ticksPerUnit: 0,
-  range: 150,
+  range: CALIPER_TRAVEL_IN * MILLIMETRES_PER_INCH,
 };
 
 /**
@@ -194,8 +212,9 @@ export const METRIC_HALF_MM: VernierScaleSpec = {
   quantity: ScaleQuantity.LENGTH_MM,
   format: ReadingFormat.DECIMAL,
   decimalPlaces: 3,
+  trueValuePlaces: 4,
   ticksPerUnit: 0,
-  range: 150,
+  range: CALIPER_TRAVEL_IN * MILLIMETRES_PER_INCH,
 };
 
 // ── Imperial calipers ─────────────────────────────────────────────────────────
@@ -214,8 +233,9 @@ export const INCH_THOU: VernierScaleSpec = {
   quantity: ScaleQuantity.LENGTH_IN,
   format: ReadingFormat.DECIMAL,
   decimalPlaces: 3,
+  trueValuePlaces: 4,
   ticksPerUnit: 0,
-  range: 6,
+  range: CALIPER_TRAVEL_IN,
 };
 
 /**
@@ -232,8 +252,9 @@ export const INCH_HALF_THOU: VernierScaleSpec = {
   quantity: ScaleQuantity.LENGTH_IN,
   format: ReadingFormat.DECIMAL,
   decimalPlaces: 4,
+  trueValuePlaces: 5,
   ticksPerUnit: 0,
-  range: 6,
+  range: CALIPER_TRAVEL_IN,
 };
 
 /**
@@ -251,8 +272,9 @@ export const INCH_128: VernierScaleSpec = {
   quantity: ScaleQuantity.LENGTH_IN,
   format: ReadingFormat.FRACTIONAL,
   decimalPlaces: 0,
+  trueValuePlaces: 4,
   ticksPerUnit: 128,
-  range: 6,
+  range: CALIPER_TRAVEL_IN,
 };
 
 /**
@@ -268,8 +290,9 @@ export const INCH_64: VernierScaleSpec = {
   quantity: ScaleQuantity.LENGTH_IN,
   format: ReadingFormat.FRACTIONAL,
   decimalPlaces: 0,
+  trueValuePlaces: 4,
   ticksPerUnit: 64,
-  range: 6,
+  range: CALIPER_TRAVEL_IN,
 };
 
 // ── Other instruments ─────────────────────────────────────────────────────────
@@ -278,6 +301,9 @@ export const INCH_64: VernierScaleSpec = {
  * Bevel protractor: 12 vernier divisions spanning **23°**, reading 5 arcminutes.
  * Extended, for the same legibility reason as the 0.05 mm caliper — and a
  * circular scale, which shows the vernier principle owes nothing to straightness.
+ *
+ * Its travel stops one least count short of a full turn, where the dial is back at
+ * zero and 360° and 0° would be the same mark.
  */
 export const PROTRACTOR_FIVE_MINUTE: VernierScaleSpec = {
   id: "protractorFiveMinute",
@@ -288,8 +314,9 @@ export const PROTRACTOR_FIVE_MINUTE: VernierScaleSpec = {
   quantity: ScaleQuantity.ANGLE_DEG,
   format: ReadingFormat.ANGULAR,
   decimalPlaces: 0,
+  trueValuePlaces: 1,
   ticksPerUnit: 0,
-  range: 360,
+  range: 360 - 5 / 60,
 };
 
 /** Vernier micrometer: a 0.01 mm thimble read to 0.001 mm by a sleeve vernier. */
@@ -302,6 +329,7 @@ export const MICROMETER_MICRON: VernierScaleSpec = {
   quantity: ScaleQuantity.LENGTH_MM,
   format: ReadingFormat.DECIMAL,
   decimalPlaces: 3,
+  trueValuePlaces: 4,
   ticksPerUnit: 0,
   range: 25,
 };
@@ -364,6 +392,7 @@ export const createPrincipleSpec = (type: VernierType, divisions: number): Verni
   quantity: ScaleQuantity.LENGTH_MM,
   format: ReadingFormat.DECIMAL,
   decimalPlaces: placesForLeastCount(divisions),
+  trueValuePlaces: placesForLeastCount(divisions) + 1,
   ticksPerUnit: 0,
   range: 120,
 });

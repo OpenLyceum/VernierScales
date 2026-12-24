@@ -16,11 +16,30 @@ import { DerivedProperty, PatternStringProperty } from "scenerystack/axon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import { createScaleNameProperty } from "../../common/view/readingProperties.js";
 import { StringManager } from "../../i18n/StringManager.js";
-import { CHALLENGES_PER_LEVEL, GameState, PERFECT_SCORE, type PracticeModel } from "../model/PracticeModel.js";
+import vernierScalesQueryParameters from "../../preferences/vernierScalesQueryParameters.js";
+import {
+  CHALLENGES_PER_LEVEL,
+  GameState,
+  PERFECT_SCORE,
+  PracticeLevel,
+  type PracticeModel,
+} from "../model/PracticeModel.js";
+import { levelNameProperty } from "./levelNameProperty.js";
 
 export class PracticeScreenSummaryContent extends ScreenSummaryContent {
-  public constructor(model: PracticeModel) {
+  /**
+   * @param model
+   * @param gameLevels - numbers of the levels on offer, which the `gameLevels` query parameter can narrow
+   */
+  public constructor(model: PracticeModel, gameLevels: readonly number[] = vernierScalesQueryParameters.gameLevels) {
     const a11y = StringManager.getInstance().getPracticeA11yStrings();
+
+    const levelNames = PracticeLevel.levelsInOrder()
+      .filter((level) => gameLevels.includes(level.levelNumber))
+      .map(levelNameProperty);
+    const levelSelectionDetails = new PatternStringProperty(a11y.currentDetails.levelSelectionStringProperty, {
+      levels: DerivedProperty.deriveAny(levelNames, () => levelNames.map((name) => name.value).join(", ")),
+    });
 
     const challengeDetails = new PatternStringProperty(a11y.currentDetails.challengeStringProperty, {
       level: model.levelNumberProperty,
@@ -41,12 +60,7 @@ export class PracticeScreenSummaryContent extends ScreenSummaryContent {
       playAreaContent: a11y.screenSummary.playAreaStringProperty,
       controlAreaContent: a11y.screenSummary.controlAreaStringProperty,
       currentDetailsContent: new DerivedProperty(
-        [
-          model.gameStateProperty,
-          a11y.currentDetails.levelSelectionStringProperty,
-          challengeDetails,
-          levelCompletedDetails,
-        ],
+        [model.gameStateProperty, levelSelectionDetails, challengeDetails, levelCompletedDetails],
         (state, levelSelection, challenge, levelCompleted) => {
           if (state === GameState.LEVEL_SELECTION) {
             return levelSelection;

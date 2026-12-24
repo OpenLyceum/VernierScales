@@ -15,7 +15,9 @@
  * The scales here are not draggable, and the coincident line is not highlighted.
  * On every other screen moving the vernier is the point; here it would let a
  * student walk the instrument to a round number instead of reading the one in
- * front of them, and the highlight would simply hand over the answer.
+ * front of them, and the highlight would simply hand over the answer. For the same
+ * reason the magnified view is not centred on the coincident line, as it is
+ * elsewhere, but a random distance from it.
  */
 
 import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
@@ -39,6 +41,7 @@ import VernierScalesColors from "../../VernierScalesColors.js";
 import { SCREEN_VIEW_MARGIN } from "../../VernierScalesConstants.js";
 import { AnswerState, CHALLENGES_PER_LEVEL, GameState, type PracticeModel } from "../model/PracticeModel.js";
 import { AnswerFieldNode } from "./AnswerFieldNode.js";
+import { createScaleEvidenceProperty } from "./createScaleEvidenceProperty.js";
 import { PracticeStatusBar } from "./PracticeStatusBar.js";
 
 export type PracticeChallengeNodeOptions = NodeOptions;
@@ -106,30 +109,39 @@ export class PracticeChallengeNode extends Node {
       interactive: false,
       magnifiedVisibleProperty: preferences.startMagnifiedProperty,
       highlightCoincidence: false,
+      coincidenceOffsetProperty: model.magnifierOffsetProperty,
       left: SCREEN_VIEW_MARGIN,
       top: scaleNameText.bottom + 14,
     });
     this.addChild(scaleViews);
 
+    // The same evidence in words, for a student who cannot see the scales.
+    const scaleEvidence = new Node({ accessibleParagraph: createScaleEvidenceProperty(model.scale) });
+    this.addChild(scaleEvidence);
+
     // The zero-error level needs the magnitude said out loud: the scales are
     // locked, so the student cannot close the jaws to discover it themselves.
-    const zeroErrorPrompt = new Text(
-      new PatternStringProperty(strings.zeroErrorPromptStringProperty, {
-        value: createSignedReadingStringProperty(model.scale.zeroErrorTicksProperty, model.scale.specProperty),
-      }),
-      {
-        font: new PhetFont(13),
-        fill: VernierScalesColors.coincidenceColorProperty,
-        maxWidth: 500,
-        left: SCREEN_VIEW_MARGIN,
-        top: scaleViews.bottom + 10,
-        visibleProperty: new DerivedProperty([model.scale.zeroErrorTicksProperty], (ticks) => ticks !== 0),
-      },
-    );
+    const zeroErrorPromptStringProperty = new PatternStringProperty(strings.zeroErrorPromptStringProperty, {
+      value: createSignedReadingStringProperty(model.scale.zeroErrorTicksProperty, model.scale.specProperty),
+    });
+    const zeroErrorPrompt = new Text(zeroErrorPromptStringProperty, {
+      font: new PhetFont(13),
+      fill: VernierScalesColors.coincidenceTextColorProperty,
+      maxWidth: 500,
+      left: SCREEN_VIEW_MARGIN,
+      visibleProperty: new DerivedProperty([model.scale.zeroErrorTicksProperty], (ticks) => ticks !== 0),
+      accessibleParagraph: zeroErrorPromptStringProperty,
+    });
     this.addChild(zeroErrorPrompt);
 
     // ── The answer ────────────────────────────────────────────────────────────
     const answerField = new AnswerFieldNode(model.answerTextProperty, {
+      // Enter does what the Check button does, and like it only while it is offered.
+      onEnter: () => {
+        if (gameState.value === GameState.CHALLENGE) {
+          model.checkAnswer();
+        }
+      },
       accessibleName: a11y.controls.answerStringProperty,
       accessibleHelpText: a11y.controls.answerHelpStringProperty,
     });
@@ -173,6 +185,7 @@ export class PracticeChallengeNode extends Node {
         [model.scale.specProperty],
         (spec) => spec.format === ReadingFormat.FRACTIONAL,
       ),
+      accessibleParagraph: strings.fractionHintStringProperty,
     });
 
     // ── Feedback ──────────────────────────────────────────────────────────────
@@ -246,10 +259,7 @@ export class PracticeChallengeNode extends Node {
           revealText,
         ],
       }),
-      {
-        left: SCREEN_VIEW_MARGIN,
-        top: scaleViews.bottom + 42,
-      },
+      { left: SCREEN_VIEW_MARGIN },
     );
     this.addChild(answerPanel);
 
@@ -262,7 +272,6 @@ export class PracticeChallengeNode extends Node {
       pointsFont: new PhetFont({ size: 24, weight: "bold" }),
       pointsFill: VernierScalesColors.correctColorProperty,
       left: answerPanel.left + 520,
-      top: answerPanel.top + 14,
       visibleProperty: new DerivedProperty(
         [model.answerStateProperty, gameState],
         (answerState, state) =>
@@ -271,6 +280,13 @@ export class PracticeChallengeNode extends Node {
       ),
     });
     this.addChild(faceNode);
+
+    // Everything below the scales follows them down when the magnified view is shown.
+    scaleViews.boundsProperty.link((bounds) => {
+      zeroErrorPrompt.top = bounds.bottom + 10;
+      answerPanel.top = bounds.bottom + 42;
+      faceNode.top = answerPanel.top + 14;
+    });
 
     model.answerStateProperty.link((answerState) => {
       if (answerState === AnswerState.CORRECT) {
@@ -283,9 +299,9 @@ export class PracticeChallengeNode extends Node {
     });
 
     // The visual feedback is a colour change, a face and a line of text, none of
-    // which a screen reader announces on its own. Speaking the verdict is what
-    // makes the game playable without sight — and the correct-answer response
-    // repeats the reading, which the visible text also does only once it is over.
+    // which a screen reader announces on its own, so the verdict is spoken. The
+    // correct-answer response repeats the reading, which the visible text also does
+    // only once it is over.
     const correctResponse = new PatternStringProperty(a11y.responses.correctStringProperty, {
       reading: readingStringProperty,
       score: model.scoreProperty,
@@ -294,7 +310,8 @@ export class PracticeChallengeNode extends Node {
       reading: readingStringProperty,
     });
 
-    model.answerStateProperty.lazyLink((answerState) => {
+    model.answerCheckedEmitter.addListener(() => {
+      const answerState = model.answerStateProperty.value;
       if (answerState === AnswerState.CORRECT) {
         this.addAccessibleResponse(correctResponse.value);
       } else if (answerState === AnswerState.INCORRECT) {
@@ -308,6 +325,10 @@ export class PracticeChallengeNode extends Node {
       level: model.levelNumberProperty,
       total: CHALLENGES_PER_LEVEL,
     });
+    const challengeStartedResponse = new PatternStringProperty(a11y.responses.challengeStartedStringProperty, {
+      challenge: model.challengeNumberProperty,
+      total: CHALLENGES_PER_LEVEL,
+    });
 
     gameState.lazyLink((state, previousState) => {
       if (state === GameState.ANSWER_REVEALED) {
@@ -316,9 +337,45 @@ export class PracticeChallengeNode extends Node {
         // Only on arrival from the level-selection screen: Try Again also lands
         // on CHALLENGE, and announcing the level again there would be noise.
         this.addAccessibleResponse(levelStartedResponse.value);
+      } else if (state === GameState.CHALLENGE && previousState !== GameState.TRY_AGAIN) {
+        this.addAccessibleResponse(challengeStartedResponse.value);
       }
     });
 
-    this.pdomOrder = [answerField, checkButton, tryAgainButton, showAnswerButton, nextButton, this.statusBar];
+    // Every button here hides itself when pressed, which would drop focus to the top
+    // of the page. Send it to the next thing to use instead. Linked after the
+    // buttons' own visibility, since a hidden node cannot take focus.
+    gameState.lazyLink((state) => {
+      switch (state) {
+        case GameState.CHALLENGE:
+          answerField.focus();
+          break;
+        case GameState.TRY_AGAIN:
+          tryAgainButton.focus();
+          break;
+        case GameState.SHOW_ANSWER:
+          showAnswerButton.focus();
+          break;
+        case GameState.CORRECT:
+        case GameState.ANSWER_REVEALED:
+          nextButton.focus();
+          break;
+        default:
+          // The level-selection and level-result screens look after their own focus.
+          break;
+      }
+    });
+
+    this.pdomOrder = [
+      scaleEvidence,
+      zeroErrorPrompt,
+      fractionHint,
+      answerField,
+      checkButton,
+      tryAgainButton,
+      showAnswerButton,
+      nextButton,
+      this.statusBar,
+    ];
   }
 }

@@ -14,6 +14,7 @@
     "magnified": "Magnified view",
     "showTrueValue": "Show true value",
     "readingPattern": "{{main}} + {{index}} × {{leastCount}} = {{reading}}",
+    "angularReadingPattern": "{{main}} + {{vernier}} = {{reading}}",
     "errorPattern": "{{value}} ({{percent}} of a least count)",
     "scales": {
       "metricTenth": "Metric, 0.1 mm",
@@ -101,6 +102,10 @@
     "ends": "Jump to zero or to full scale"
   },
   "a11y": {
+    "common": {
+      "sliderValue": "{{reading}}, vernier line {{index}} coincides",
+      "sliderValueWithZeroError": "Scale reads {{raw}}, vernier line {{index}} coincides, corrected measurement {{reading}}"
+    },
     "principle": {
       "screenSummary": {
         "playArea": "A main scale runs across the play area with a vernier scale sliding beneath it. A magnified view below shows the region around the line where the two scales coincide.",
@@ -124,6 +129,7 @@
         "interactionHint": "Move the jaws and read the measurement off the two scales."
       },
       "currentDetails": "Measuring with the {{mode}} on the {{scale}} scale. The main scale reads past {{main}}, vernier line {{index}} coincides, and the measurement is {{reading}}.",
+      "currentDetailsWithZeroError": "Measuring with the {{mode}} on the {{scale}} scale. The main scale reads past {{main}} and vernier line {{index}} coincides, so the scale reads {{raw}}. The zero error is {{zeroError}}, so the corrected measurement is {{reading}}.",
       "controls": {
         "jaws": "Caliper jaws",
         "jawsHelp": "Right and left arrows open and close the jaws by one least count. Page Up and Page Down move them one main division.",
@@ -151,18 +157,24 @@
     },
     "practice": {
       "screenSummary": {
-        "playArea": "A game of five challenges. An instrument is set to a value for you to read, shown full width with a magnified view of the coinciding line beneath it.",
+        "playArea": "A game of five challenges. An instrument is set to a value for you to read, shown full width with a magnified view of part of the scales beneath it.",
         "controlArea": "The control area has a field for your answer, buttons to check it and to move on, a status bar showing the level, challenge number and score, and a Reset All button.",
         "interactionHint": "Choose a level, read the instrument, type what it says, and check your answer."
       },
       "currentDetails": {
-        "levelSelection": "Choosing a level. Three levels are available: Metric, Imperial, and With zero error.",
+        "levelSelection": "Choosing a level. Available: {{levels}}.",
         "challenge": "Level {{level}}, challenge {{challenge}} of {{total}}, on the {{scale}} scale. Score {{score}} of {{perfect}}.",
         "levelCompleted": "Level {{level}} complete, with a score of {{score}} of {{perfect}}."
       },
+      "evidence": {
+        "summary": "The vernier zero is at or past the {{lower}} mark on the main scale, and before the {{upper}} mark. Position of some vernier lines, each compared with the main scale mark nearest to it: {{lines}}.",
+        "lineLeft": "line {{index}} is {{distance}} to the left",
+        "lineRight": "line {{index}} is {{distance}} to the right",
+        "lineAligned": "line {{index}} is in line"
+      },
       "controls": {
         "answer": "Your answer",
-        "answerHelp": "Type the reading, then activate the Check button.",
+        "answerHelp": "Type the reading, then press Enter or activate the Check button.",
         "check": "Check the answer",
         "tryAgain": "Try this reading again",
         "showAnswer": "Show the reading",
@@ -177,6 +189,7 @@
         "unparseable": "That is not a reading this instrument can give.",
         "revealed": "The reading is {{reading}}.",
         "levelStarted": "Level {{level}} started. Challenge 1 of {{total}}.",
+        "challengeStarted": "Challenge {{challenge}} of {{total}}.",
         "levelCompleted": "Level complete. You scored {{score}} of {{perfect}}."
       },
       "keyboardHelp": {
@@ -186,7 +199,7 @@
         "answerField": "Move to the answer field",
         "answerFieldDescription": "Tab to the answer field and type the reading shown on the instrument.",
         "checkAnswer": "Check your answer",
-        "checkAnswerDescription": "Tab to Check, then press Space or Enter to check your answer."
+        "checkAnswerDescription": "Press Enter in the answer field, or Tab to Check and press Space or Enter."
       }
     }
   },

@@ -69,6 +69,7 @@ Requires Node 26+.
 | `npm run test:soak:headless` | Headless soak only (`tests/soak/headless.soak.ts`) |
 | `npm run test:soak:browser` | Browser soak only (`tests/soak/browser.spec.ts`) |
 | `npm run test:architecture` | Node tests of the dependency-cruiser and Biome plugin rules |
+| `npm run test:browser` | Run the sim's Playwright specs in `tests/browser/` |
 | `npm run check` | TypeScript type check (sources, scripts and tests) |
 | `npm run watch` | TypeScript type check in watch mode |
 | `npm run lint` | Biome check (warnings fail too) |

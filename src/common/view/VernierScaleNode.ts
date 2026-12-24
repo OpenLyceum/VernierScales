@@ -28,7 +28,7 @@
  * fixed frame as the vernier moves.
  */
 
-import { BooleanProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
+import { BooleanProperty, Multilink, NumberProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { roundSymmetric } from "scenerystack/dot";
 import { localeProperty } from "scenerystack/joist";
 import { Shape } from "scenerystack/kite";
@@ -52,17 +52,21 @@ import {
   SCALE_TICK_WIDTH,
   VERNIER_TICK_LENGTH,
 } from "../../VernierScalesConstants.js";
-import { formatDecimal } from "../model/readingFormat.js";
+import { engravedVernierNumber, formatDecimal } from "../model/readingFormat.js";
 import type { VernierScaleModel } from "../model/VernierScaleModel.js";
-import { fromTicks, ticksToCanonical, type VernierScaleSpec } from "../model/VernierScaleSpec.js";
-import { vernierDivisionTicks, vernierLabel, vernierSpanDivisions } from "../model/vernier.js";
+import { fromTicks, ScaleQuantity, ticksToCanonical, type VernierScaleSpec } from "../model/VernierScaleSpec.js";
+import { vernierDivisionTicks, vernierLabel, vernierSpanDivisions, wrapDegrees } from "../model/vernier.js";
 import { createVernierKeyboardListener } from "./createVernierKeyboardListener.js";
+import { describeAsSlider } from "./describeAsSlider.js";
 
 /** What the visible window stays centred on as the vernier moves. */
 export const WindowAnchor = {
   /** Keep the whole vernier scale in frame; the main scale scrolls beneath it. */
   VERNIER: "vernier",
-  /** Keep the coincident tick in frame — the magnified confirmation view. */
+  /**
+   * Keep the coincident tick in frame — the magnified confirmation view. Centred on
+   * it unless {@link VernierScaleNodeOptions.coincidenceOffsetProperty} says otherwise.
+   */
   COINCIDENCE: "coincidence",
 } as const;
 
@@ -87,6 +91,13 @@ type SelfOptions = {
 
   /** What the window follows as the vernier slides. */
   anchor?: WindowAnchor;
+
+  /**
+   * For {@link WindowAnchor.COINCIDENCE}: how far the window's centre sits from the
+   * coincident tick, in main divisions. Null centres on the tick, which gives it
+   * away — so the Practice screen moves the window off it.
+   */
+  coincidenceOffsetProperty?: TReadOnlyProperty<number> | null;
 
   /** Whether to draw the numbers under the vernier ticks. */
   showVernierLabels?: boolean;
@@ -200,6 +211,7 @@ export class VernierScaleNode extends Node {
         viewHeight: 120,
         windowMainDivisions: "fit",
         anchor: WindowAnchor.VERNIER,
+        coincidenceOffsetProperty: null,
         showVernierLabels: true,
         showMainLabels: true,
         interactive: false,
@@ -280,9 +292,15 @@ export class VernierScaleNode extends Node {
     clipped.addChild(this.vernierLabelsLayer);
 
     Multilink.multilink(
-      [model.specProperty, model.offsetTicksProperty, model.coincidentIndexProperty, localeProperty],
-      (spec, offsetTicks, coincidentIdx) => {
-        this.rebuild(spec, offsetTicks, coincidentIdx);
+      [
+        model.specProperty,
+        model.offsetTicksProperty,
+        model.coincidentIndexProperty,
+        options.coincidenceOffsetProperty ?? new NumberProperty(0),
+        localeProperty,
+      ],
+      (spec, offsetTicks, coincidentIdx, coincidenceOffset) => {
+        this.rebuild(spec, offsetTicks, coincidentIdx, coincidenceOffset);
       },
     );
 
@@ -337,6 +355,7 @@ export class VernierScaleNode extends Node {
     );
 
     target.addInputListener(createVernierKeyboardListener(model));
+    describeAsSlider(target, model);
 
     this.addChild(target);
     this.dragTarget = target;
@@ -358,14 +377,19 @@ export class VernierScaleNode extends Node {
   /**
    * Where the visible window starts, in ticks. Anchoring on the vernier keeps its
    * whole length in frame; anchoring on the coincidence keeps the highlighted
-   * tick centred, which is what the magnified view needs.
+   * tick in frame, `coincidenceOffset` main divisions from the centre.
    */
-  private windowStartTicks(spec: VernierScaleSpec, offsetTicks: number, coincidentIdx: number): number {
+  private windowStartTicks(
+    spec: VernierScaleSpec,
+    offsetTicks: number,
+    coincidentIdx: number,
+    coincidenceOffset: number,
+  ): number {
     const windowTicks = this.windowDivisionsFor(spec) * spec.divisions;
 
     if (this.anchor === WindowAnchor.COINCIDENCE) {
       const coincidentPosition = offsetTicks + coincidentIdx * vernierDivisionTicks(spec.type, spec.divisions);
-      return coincidentPosition - windowTicks / 2;
+      return coincidentPosition + coincidenceOffset * spec.divisions - windowTicks / 2;
     }
 
     const vernierCentre = offsetTicks + (spec.divisions * vernierDivisionTicks(spec.type, spec.divisions)) / 2;
@@ -378,12 +402,12 @@ export class VernierScaleNode extends Node {
    * that many Nodes on every drag frame is exactly the kind of churn that shows up
    * as jank. Labels are Nodes, but there are at most a dozen of each.
    */
-  private rebuild(spec: VernierScaleSpec, offsetTicks: number, coincidentIdx: number): void {
+  private rebuild(spec: VernierScaleSpec, offsetTicks: number, coincidentIdx: number, coincidenceOffset: number): void {
     const windowDivisions = this.windowDivisionsFor(spec);
     const pixelsPerMainDivision = this.viewWidth / windowDivisions;
     this.pixelsPerTick = pixelsPerMainDivision / spec.divisions;
 
-    const startTicks = this.windowStartTicks(spec, offsetTicks, coincidentIdx);
+    const startTicks = this.windowStartTicks(spec, offsetTicks, coincidentIdx, coincidenceOffset);
     const endTicks = startTicks + windowDivisions * spec.divisions;
     const xOf = (ticks: number): number => (ticks - startTicks) * this.pixelsPerTick;
 
@@ -416,14 +440,18 @@ export class VernierScaleNode extends Node {
     // Same Intl path as the readouts so French/Spanish builds use a comma here too.
     const locale = localeProperty.value.replace("_", "-");
 
-    for (let mainIndex = Math.max(firstIndex, 0); mainIndex <= lastIndex; mainIndex++) {
+    // A linear scale starts at zero. A dial goes on round: 358, 359, 0, 1.
+    const isDial = spec.quantity === ScaleQuantity.ANGLE_DEG;
+
+    for (let mainIndex = isDial ? firstIndex : Math.max(firstIndex, 0); mainIndex <= lastIndex; mainIndex++) {
       const x = xOf(mainIndex * spec.divisions);
       const isMajor = mainIndex % spec.mainLabelInterval === 0;
       const length = isMajor ? MAIN_TICK_LENGTH * MAJOR_TICK_LENGTH_SCALE : MAIN_TICK_LENGTH;
       shape.moveTo(x, 0).lineTo(x, -length);
 
       if (isMajor && this.showMainLabels) {
-        const value = fromTicks(spec, mainIndex * spec.divisions);
+        const distance = fromTicks(spec, mainIndex * spec.divisions);
+        const value = isDial ? wrapDegrees(distance) : distance;
         this.mainLabelsLayer.addChild(
           new Text(formatDecimal(value, placesFor(value), locale), {
             font: new PhetFont(SCALE_LABEL_FONT_SIZE),
@@ -474,10 +502,10 @@ export class VernierScaleNode extends Node {
 
       if (isNumbered && this.showVernierLabels) {
         this.vernierLabelsLayer.addChild(
-          new Text(String(index === divisions ? divisions : label), {
+          new Text(String(engravedVernierNumber(index === divisions ? divisions : label, spec)), {
             font: new PhetFont(SCALE_LABEL_FONT_SIZE),
             fill: isCoincident
-              ? VernierScalesColors.coincidenceColorProperty
+              ? VernierScalesColors.coincidenceTextColorProperty
               : VernierScalesColors.scaleLabelColorProperty,
             centerX: x,
             top: length + 2,

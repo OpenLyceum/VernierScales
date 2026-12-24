@@ -7,10 +7,12 @@
  *
  * ── What is the source of truth ───────────────────────────────────────────────
  *
- * {@link measurementProperty} holds the *true* size of whatever is being
+ * {@link objectSizeProperty} holds the *true* size of whatever is being
  * measured, in canonical units (millimetres for length, degrees for angle) — not
- * in the active scale's own units and not in ticks. Two consequences worth
- * knowing about:
+ * in the active scale's own units and not in ticks. {@link measurementProperty}
+ * is where the jaws stand: the same number, unless "snap to readable" is on, in
+ * which case it is the nearest size the active scale can read exactly. Snapping
+ * therefore never alters the part itself. Two consequences worth knowing about:
  *
  *  - Switching a caliper from millimetres to inches re-measures the *same
  *    object* rather than reinterpreting the number, which is what a user
@@ -39,20 +41,30 @@ import {
   vernierLabelRead,
 } from "./vernier.js";
 
+/** The size nearest to `canonicalValue` that the scale reads exactly, in canonical units. */
+const nearestReadable = (spec: VernierScaleSpec, canonicalValue: number): number =>
+  ticksToCanonical(spec, roundSymmetric(canonicalToTicks(spec, canonicalValue)));
+
 export class VernierScaleModel {
   /** Which instrument scale is active. */
   public readonly specProperty: Property<VernierScaleSpec>;
 
   /** True size of the measured object, in canonical units (mm, or degrees). */
-  public readonly measurementProperty: NumberProperty;
+  public readonly objectSizeProperty: NumberProperty;
+
+  /**
+   * Where the jaws stand, in canonical units: {@link objectSizeProperty}, moved to
+   * the nearest readable size of the active scale while snapping is on.
+   */
+  public readonly measurementProperty: TReadOnlyProperty<number>;
 
   /** Miscalibration of the instrument, in ticks. Zero for a correctly set tool. */
   public readonly zeroErrorTicksProperty: NumberProperty;
 
   /**
-   * When true, {@link setMeasurement} quantises to the nearest least count.
-   * Used by the Caliper screen's "Snap to readable values" control so that jaw
-   * and scale drags stay on exactly readable sizes.
+   * When true, {@link measurementProperty} is quantised to the nearest least count
+   * of whichever scale is active. Used by the Caliper screen's "Snap to readable
+   * values" control so that the jaws always stand on an exactly readable size.
    */
   public readonly snapToReadableEnabledProperty: Property<boolean>;
 
@@ -88,9 +100,14 @@ export class VernierScaleModel {
 
   public constructor(initialSpec: VernierScaleSpec, initialMeasurement: number) {
     this.specProperty = new Property(initialSpec);
-    this.measurementProperty = new NumberProperty(initialMeasurement);
+    this.objectSizeProperty = new NumberProperty(initialMeasurement);
     this.zeroErrorTicksProperty = new NumberProperty(0);
     this.snapToReadableEnabledProperty = new Property(false);
+
+    this.measurementProperty = new DerivedProperty(
+      [this.objectSizeProperty, this.specProperty, this.snapToReadableEnabledProperty],
+      (objectSize, spec, snap) => (snap ? nearestReadable(spec, objectSize) : objectSize),
+    );
 
     this.measurementRangeProperty = new DerivedProperty([this.specProperty], (spec) => canonicalRange(spec));
 
@@ -132,14 +149,15 @@ export class VernierScaleModel {
     );
   }
 
-  /** Set the measured size, clamped to what the active scale can actually take. */
+  /**
+   * Move the jaws, resizing the object to match: clamped to what the active scale
+   * can actually take, and quantised while snapping is on.
+   */
   public setMeasurement(canonicalValue: number): void {
-    let value = Math.max(0, Math.min(canonicalValue, this.measurementRangeProperty.value));
-    if (this.snapToReadableEnabledProperty.value) {
-      const spec = this.specProperty.value;
-      value = ticksToCanonical(spec, roundSymmetric(canonicalToTicks(spec, value)));
-    }
-    this.measurementProperty.value = value;
+    const value = Math.max(0, Math.min(canonicalValue, this.measurementRangeProperty.value));
+    this.objectSizeProperty.value = this.snapToReadableEnabledProperty.value
+      ? nearestReadable(this.specProperty.value, value)
+      : value;
   }
 
   /**
@@ -160,13 +178,12 @@ export class VernierScaleModel {
 
   /** Snap the measurement to the nearest exactly readable value. */
   public snapToReadable(): void {
-    const spec = this.specProperty.value;
-    this.setMeasurement(ticksToCanonical(spec, roundSymmetric(canonicalToTicks(spec, this.measurementProperty.value))));
+    this.setMeasurement(nearestReadable(this.specProperty.value, this.measurementProperty.value));
   }
 
   public reset(): void {
     this.specProperty.reset();
-    this.measurementProperty.reset();
+    this.objectSizeProperty.reset();
     this.zeroErrorTicksProperty.reset();
     this.snapToReadableEnabledProperty.reset();
   }

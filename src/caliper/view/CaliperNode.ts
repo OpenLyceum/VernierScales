@@ -46,6 +46,7 @@ import {
   Node,
   type NodeOptions,
   Path,
+  type PressedDragListener,
   Rectangle,
   Text,
 } from "scenerystack/scenery";
@@ -60,6 +61,7 @@ import {
 } from "../../common/model/VernierScaleSpec.js";
 import { vernierDivisionTicks, vernierLabel } from "../../common/model/vernier.js";
 import { createVernierKeyboardListener } from "../../common/view/createVernierKeyboardListener.js";
+import { describeAsSlider } from "../../common/view/describeAsSlider.js";
 import { barFill, knurlShape, shade } from "../../common/view/metalFills.js";
 import VernierScalesColors from "../../VernierScalesColors.js";
 import {
@@ -337,6 +339,9 @@ export class CaliperNode extends Node {
     // Delta must be in a frame that does not move with the measurement. The
     // target lives inside sliderAssembly, which translates as the jaws open, so
     // parentPoint would chase its own frame and undershoot (worse on slow drags).
+    // globalPoint is in window pixels, whatever scale the sim is drawn at, so bring
+    // it into this node's own frame, where pixelsPerUnit applies.
+    const pointerX = (listener: PressedDragListener): number => this.globalToLocalPoint(listener.globalPoint).x;
     let startPointerX = 0;
     let startMeasurement = 0;
 
@@ -346,17 +351,18 @@ export class CaliperNode extends Node {
     this.sliderTargetRect.addInputListener(
       new DragListener({
         start: (_event, listener) => {
-          startPointerX = listener.globalPoint.x;
+          startPointerX = pointerX(listener);
           startMeasurement = model.measurementProperty.value;
         },
         drag: (_event, listener) => {
-          const deltaUnits = (listener.globalPoint.x - startPointerX) / this.pixelsPerUnit;
+          const deltaUnits = (pointerX(listener) - startPointerX) / this.pixelsPerUnit;
           model.setMeasurement(startMeasurement + deltaUnits);
         },
       }),
     );
 
     this.sliderTargetRect.addInputListener(createVernierKeyboardListener(model));
+    describeAsSlider(this.sliderTargetRect, model);
 
     Multilink.multilink(
       [model.measurementProperty, model.specProperty, measurementModeProperty],

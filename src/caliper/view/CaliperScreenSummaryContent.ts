@@ -11,9 +11,11 @@
 import { DerivedProperty, PatternStringProperty } from "scenerystack/axon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import {
+  createCoincidentNumberProperty,
   createMainPartStringProperty,
   createReadingStringProperty,
   createScaleNameProperty,
+  createSignedReadingStringProperty,
 } from "../../common/view/readingProperties.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { CaliperModel } from "../model/CaliperModel.js";
@@ -48,16 +50,29 @@ export class CaliperScreenSummaryContent extends ScreenSummaryContent {
       },
     );
 
+    const values = {
+      mode: modeNameProperty,
+      scale: createScaleNameProperty(model.scale.specProperty),
+      main: createMainPartStringProperty(model.scale.mainDivisionsReadProperty, model.scale.specProperty),
+      index: createCoincidentNumberProperty(model.scale.vernierLabelReadProperty, model.scale.specProperty),
+      raw: createReadingStringProperty(model.scale.rawReadingTicksProperty, model.scale.specProperty),
+      zeroError: createSignedReadingStringProperty(model.scale.zeroErrorTicksProperty, model.scale.specProperty),
+      reading: createReadingStringProperty(model.scale.readingTicksProperty, model.scale.specProperty),
+    };
+
     super({
       playAreaContent: a11y.screenSummary.playAreaStringProperty,
       controlAreaContent: a11y.screenSummary.controlAreaStringProperty,
-      currentDetailsContent: new PatternStringProperty(a11y.currentDetailsStringProperty, {
-        mode: modeNameProperty,
-        scale: createScaleNameProperty(model.scale.specProperty),
-        main: createMainPartStringProperty(model.scale.mainDivisionsReadProperty, model.scale.specProperty),
-        index: model.scale.vernierLabelReadProperty,
-        reading: createReadingStringProperty(model.scale.readingTicksProperty, model.scale.specProperty),
-      }),
+      // With a zero error, the two numbers on the scales no longer add up to the
+      // measurement, so the scale reading and the correction have to be said too.
+      currentDetailsContent: new DerivedProperty(
+        [
+          model.scale.zeroErrorTicksProperty,
+          new PatternStringProperty(a11y.currentDetailsStringProperty, values),
+          new PatternStringProperty(a11y.currentDetailsWithZeroErrorStringProperty, values),
+        ],
+        (zeroErrorTicks, details, detailsWithZeroError) => (zeroErrorTicks === 0 ? details : detailsWithZeroError),
+      ),
       interactionHintContent: a11y.screenSummary.interactionHintStringProperty,
     });
   }

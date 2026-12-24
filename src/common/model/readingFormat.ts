@@ -41,11 +41,21 @@ export const unitSymbol = (spec: VernierScaleSpec): string => {
  * `Intl.NumberFormat` is constructed per call rather than cached: readings change
  * on every drag frame but there are only a handful of live readouts, and caching
  * would have to be keyed on both locale and digit count.
+ *
+ * The default `signDisplay` drops the sign of anything that rounds to zero, so
+ * floating-point noise never shows as `-0.00`. Pass `"exceptZero"` for a quantity
+ * whose direction matters, to mark positive values too.
  */
-export const formatDecimal = (value: number, decimalPlaces: number, locale: string): string =>
+export const formatDecimal = (
+  value: number,
+  decimalPlaces: number,
+  locale: string,
+  signDisplay: "negative" | "exceptZero" = "negative",
+): string =>
   new Intl.NumberFormat(locale, {
     minimumFractionDigits: decimalPlaces,
     maximumFractionDigits: decimalPlaces,
+    signDisplay,
     useGrouping: false,
   }).format(value);
 
@@ -87,6 +97,52 @@ export const formatReading = (ticks: number, spec: VernierScaleSpec, locale: str
   return spec.format === ReadingFormat.ANGULAR ? value : `${value} ${unitSymbol(spec)}`;
 };
 
+/**
+ * A reading that always shows its direction, e.g. `+0.06 mm` or `-3/128 in` — for
+ * a zero error, where the sign says which way to correct.
+ */
+export const formatSignedReading = (ticks: number, spec: VernierScaleSpec, locale: string): string =>
+  ticks > 0 ? `+${formatReading(ticks, spec, locale)}` : formatReading(ticks, spec, locale);
+
+/**
+ * The true, unquantised size (in the scale's own units), written finely enough to
+ * tell it apart from the reading: `23.137 mm`, `0.9110 in`, `47° 22.8′`.
+ */
+export const formatTrueValue = (specValue: number, spec: VernierScaleSpec, locale: string): string => {
+  if (spec.format !== ReadingFormat.ANGULAR) {
+    return `${formatDecimal(specValue, spec.trueValuePlaces, locale)} ${unitSymbol(spec)}`;
+  }
+
+  // Round the whole angle before splitting it, so 47° 59.97′ carries to 48° 0.0′.
+  const scale = 10 ** spec.trueValuePlaces;
+  const totalArcminutes = roundSymmetric(specValue * ARCMINUTES_PER_DEGREE * scale) / scale;
+  const degrees = Math.floor(totalArcminutes / ARCMINUTES_PER_DEGREE);
+  const arcminutes = totalArcminutes - degrees * ARCMINUTES_PER_DEGREE;
+  return `${degrees}° ${formatDecimal(arcminutes, spec.trueValuePlaces, locale)}′`;
+};
+
+/**
+ * The resolution error, signed: `+0.003 mm`, `+0.0030 in`, `+2.2′`.
+ *
+ * Always signed: a reading 0.006 mm *under* the truth is a different lesson from
+ * one 0.006 mm over, and an unsigned figure hides which way the rounding went.
+ */
+export const formatReadingError = (errorTicks: number, spec: VernierScaleSpec, locale: string): string => {
+  const error = fromTicks(spec, errorTicks);
+  return spec.format === ReadingFormat.ANGULAR
+    ? `${formatDecimal(error * ARCMINUTES_PER_DEGREE, spec.trueValuePlaces, locale, "exceptZero")}′`
+    : `${formatDecimal(error, spec.trueValuePlaces, locale, "exceptZero")} ${unitSymbol(spec)}`;
+};
+
+/**
+ * The number engraved beside a vernier line, given its place in the counting.
+ *
+ * Most verniers print the count itself. A 5′ protractor prints arcminutes — 0, 5,
+ * 10 … 60 — so that the coincident line is read off without multiplying.
+ */
+export const engravedVernierNumber = (label: number, spec: VernierScaleSpec): number =>
+  spec.format === ReadingFormat.ANGULAR ? roundSymmetric(label * leastCount(spec) * ARCMINUTES_PER_DEGREE) : label;
+
 /** The scale's least count, formatted the same way its readings are. */
 export const formatLeastCount = (spec: VernierScaleSpec, locale: string): string => formatReading(1, spec, locale);
 
@@ -98,11 +154,14 @@ export const formatLeastCount = (spec: VernierScaleSpec, locale: string): string
  * be marking them wrong for the wrong reason. Grouping separators are not
  * accepted, since no reading in this sim reaches four digits.
  *
+ * The scale's own unit may be typed after the number, since that is how the sim
+ * writes every reading.
+ *
  * Returns `null` when the text is not a reading at all, so the caller can tell
  * "not yet answered" from "answered incorrectly".
  */
 export const parseReading = (text: string, spec: VernierScaleSpec): number | null => {
-  const trimmed = text.trim();
+  const trimmed = withoutUnit(text.trim(), spec);
   if (trimmed.length === 0) {
     return null;
   }
@@ -121,6 +180,17 @@ export const parseReading = (text: string, spec: VernierScaleSpec): number | nul
   }
   const value = Number(normalized);
   return Number.isFinite(value) ? value / leastCount(spec) : null;
+};
+
+/**
+ * Drop the scale's own unit symbol from the end of a typed answer. Any other unit
+ * is left in place, and so still fails to parse. Angles are left alone too: their
+ * symbols fall inside the reading, and {@link parseAngular} handles them.
+ */
+const withoutUnit = (text: string, spec: VernierScaleSpec): string => {
+  const unit = unitSymbol(spec);
+  const hasUnit = spec.format !== ReadingFormat.ANGULAR && text.toLowerCase().endsWith(unit);
+  return hasUnit ? text.slice(0, -unit.length).trimEnd() : text;
 };
 
 /**

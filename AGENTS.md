@@ -46,6 +46,7 @@ Three consequences worth knowing before changing anything:
 | `src/common/view/VernierScaleNode.ts` | The two combs, the highlight, drag and keyboard input |
 | `src/common/view/VernierHotkeyData.ts` | Shared vernier HotkeyData bindings (arrows / Page / Home·End) |
 | `src/common/view/createVernierKeyboardListener.ts` | Listener + step helper derived from those bindings |
+| `src/common/view/describeAsSlider.ts` | Slider role and spoken value for a draggable jaw or scale |
 | `src/common/view/ScaleViewsNode.ts` | Wide view + magnified view, paired |
 | `src/common/view/ReadingReadoutNode.ts` | The reading shown as its decomposition |
 | `src/common/view/readingProperties.ts` | Locale-aware reactive strings (all `Intl` use lives here) |
@@ -74,7 +75,7 @@ A11y strings live under the `a11y` key of each locale JSON, read through `String
 
 - Screen summaries: `src/caliper/view/CaliperScreenSummaryContent.ts`, `src/instruments/view/InstrumentsScreenSummaryContent.ts`, `src/practice/view/PracticeScreenSummaryContent.ts`, `src/principle/view/VernierPrincipleScreenSummaryContent.ts`
 - Keyboard Shortcuts dialog: `src/caliper/view/CaliperKeyboardHelpContent.ts`, `src/instruments/view/InstrumentsKeyboardHelpContent.ts`, `src/practice/view/PracticeKeyboardHelpContent.ts`, `src/principle/view/VernierPrincipleKeyboardHelpContent.ts`
-- Keyboard-draggable objects: none (no draggable play-area objects use a keyboard drag listener yet)
+- Keyboard-draggable objects: the caliper's sliding jaw (`CaliperNode.sliderTarget`) and the wide scale view on every screen but Practice (`ScaleViewsNode.dragTarget`). Both use `createVernierKeyboardListener` and are exposed as sliders, with a spoken value, by `describeAsSlider`
 
 ## Testing
 
@@ -86,6 +87,9 @@ A11y strings live under the `a11y` key of each locale JSON, read through `String
 | `tests/readingFormat.test.ts` | Locale separators, angular format, round trips |
 | `tests/VernierScaleModel.test.ts` | Reactive state: unit switching, zero error, keyboard steps |
 | `tests/PracticeModel.test.ts` | Challenge generation, marking, the state machine, scoring |
+| `tests/CaliperModel.test.ts` | The part's four dimensions, snapping, common travel, reset |
+| `tests/descriptions.test.ts` | Screen summaries, the Practice evidence text, magnified-view offset |
+| `tests/browser/interaction.spec.ts` | Playwright (`npm run test:browser`): jaw dragging, layout, Practice by keyboard |
 | `tests/memory-leak.test.ts` | WeakRef + `forceGC` dispose regression (fleet pattern) |
 | `tests/fuzz/fuzz.spec.ts` | Playwright fuzz smoke via joist `?fuzz` |
 
@@ -108,8 +112,16 @@ A11y strings live under the `a11y` key of each locale JSON, read through `String
 - **Every reading goes through `readingProperties.ts`**, which keys off `localeProperty` so that
   `23.14 mm` becomes `23,14 mm` in the French and Spanish builds. Do not use `toFixed` for a value
   a user is meant to read off.
-- **The Practice screen does not highlight the coincident line** (`highlightCoincidence: false`) and
-  its scales are not draggable. Both would hand the student the answer.
+- **The Practice screen does not highlight the coincident line** (`highlightCoincidence: false`),
+  its scales are not draggable, and its magnified view is centred a random distance from the line
+  (`magnifierOffsetProperty`). Any of these would otherwise hand the student the answer. For
+  screen-reader users `createScaleEvidenceProperty` describes the marks, never the reading.
+- **Snapping never changes the part.** `VernierScaleModel.objectSizeProperty` is the real size;
+  `measurementProperty` derives from it and is where the jaws stand.
+- **An on-screen checkbox that also has a preference uses `ScreenDisplayProperty`**, so that Reset All
+  restores it without touching the preference.
+- **Text in the coincidence hue uses `coincidenceTextColorProperty`**; `coincidenceColorProperty` is
+  for lines and shapes, and is too dark for text in the default profile.
 - **The Practice screen is a PhET game built on `vegas`**, not a free-running drill. `GameState` in
   `PracticeModel` is the single source of truth for what is on screen — level selection, a challenge,
   or a level result — and the view derives every visibility from it rather than keeping state of its

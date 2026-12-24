@@ -9,22 +9,33 @@
  * wrong silently in every locale.
  */
 
+import { NumberProperty } from "scenerystack/axon";
 import { describe, expect, it } from "vitest";
 import {
+  engravedVernierNumber,
   formatAngular,
   formatDecimal,
   formatLeastCount,
   formatReading,
+  formatReadingError,
+  formatSignedReading,
+  formatTrueValue,
   parseReading,
   unitSymbol,
 } from "../src/common/model/readingFormat.js";
+import { VernierScaleModel } from "../src/common/model/VernierScaleModel.js";
 import {
   INCH_128,
   INCH_THOU,
   METRIC_FIFTIETH,
   METRIC_TENTH,
+  METRIC_TWENTIETH,
+  MICROMETER_MICRON,
   PROTRACTOR_FIVE_MINUTE,
+  toSpecUnits,
+  type VernierScaleSpec,
 } from "../src/common/model/VernierScaleSpec.js";
+import { createErrorPercentProperty } from "../src/common/view/readingProperties.js";
 
 describe("decimal formatting", () => {
   it("uses a point in English and a comma in French and Spanish", () => {
@@ -95,7 +106,71 @@ describe("unit symbols and complete readings", () => {
   });
 });
 
+describe("signs", () => {
+  it("never shows a signed zero", () => {
+    expect(formatReading(-0.001, METRIC_FIFTIETH, "en")).toBe("0.00 mm");
+    expect(formatDecimal(-0, 2, "en")).toBe("0.00");
+    expect(formatDecimal(-1.5, 1, "en")).toBe("-1.5");
+    expect(formatReadingError(-1e-9, METRIC_FIFTIETH, "en")).toBe("0.000 mm");
+    expect(createErrorPercentProperty(new NumberProperty(-1e-9)).value).toBe("0%");
+    expect(createErrorPercentProperty(new NumberProperty(-0.38)).value).toBe("-38%");
+  });
+
+  it("marks the direction of a zero error in the scale's own notation", () => {
+    expect(formatSignedReading(3, METRIC_FIFTIETH, "en")).toBe("+0.06 mm");
+    expect(formatSignedReading(-3, INCH_128, "en")).toBe("-3/128 in");
+    expect(formatSignedReading(0, INCH_128, "en")).toBe("0 in");
+  });
+});
+
+describe("true values and reading errors", () => {
+  /** The true value and the reading error for an off-grid size in canonical units. */
+  const truth = (spec: VernierScaleSpec, canonicalValue: number): string[] => {
+    const model = new VernierScaleModel(spec, canonicalValue);
+    return [
+      formatTrueValue(toSpecUnits(spec, canonicalValue), spec, "en"),
+      formatReadingError(model.readingErrorProperty.value, spec, "en"),
+    ];
+  };
+
+  it.each([
+    [METRIC_TENTH, 23.14, "23.14 mm", "-0.04 mm"],
+    [METRIC_TWENTIETH, 23.137, "23.137 mm", "+0.013 mm"],
+    [METRIC_FIFTIETH, 23.137, "23.137 mm", "+0.003 mm"],
+    [INCH_THOU, 23.15, "0.9114 in", "-0.0004 in"],
+    [INCH_128, 23.14, "0.9110 in", "+0.0030 in"],
+    [MICROMETER_MICRON, 7.3734, "7.3734 mm", "-0.0004 mm"],
+    [PROTRACTOR_FIVE_MINUTE, 47.38, "47° 22.8′", "+2.2′"],
+  ])("shows both finer than a least count on $id", (spec, value, trueValue, error) => {
+    expect(truth(spec, value)).toEqual([trueValue, error]);
+  });
+
+  it("carries arcminutes that round up to a whole degree", () => {
+    expect(formatTrueValue(47.9999, PROTRACTOR_FIVE_MINUTE, "en")).toBe("48° 0.0′");
+  });
+
+  it("uses the locale's decimal separator in arcminutes", () => {
+    expect(formatTrueValue(47.38, PROTRACTOR_FIVE_MINUTE, "fr")).toBe("47° 22,8′");
+  });
+});
+
+describe("engraved vernier numbers", () => {
+  it("are arcminutes on the protractor and the plain count elsewhere", () => {
+    expect(engravedVernierNumber(5, PROTRACTOR_FIVE_MINUTE)).toBe(25);
+    expect(engravedVernierNumber(12, PROTRACTOR_FIVE_MINUTE)).toBe(60);
+    expect(engravedVernierNumber(7, METRIC_FIFTIETH)).toBe(7);
+  });
+});
+
 describe("parsing typed answers", () => {
+  it("accepts the scale's own unit and no other", () => {
+    expect(parseReading("23.14 mm", METRIC_FIFTIETH)).toBeCloseTo(1157, 6);
+    expect(parseReading("23,14MM", METRIC_FIFTIETH)).toBeCloseTo(1157, 6);
+    expect(parseReading("1 37/128 in", INCH_128)).toBe(165);
+    expect(parseReading("23.14 in", METRIC_FIFTIETH)).toBeNull();
+    expect(parseReading("mm", METRIC_FIFTIETH)).toBeNull();
+  });
+
   it("round-trips every metric reading it formats", () => {
     for (let ticks = 0; ticks < 500; ticks++) {
       const text = formatReading(ticks, METRIC_FIFTIETH, "en").replace(" mm", "");

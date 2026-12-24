@@ -45,6 +45,12 @@ type SelfOptions = {
 
   /** Whether the aligned tick is coloured in. False where finding it is the task. */
   highlightCoincidence?: boolean;
+
+  /**
+   * How far the magnified view is centred from the coincident line, in main
+   * divisions. Null centres it on the line — again, not where finding it is the task.
+   */
+  coincidenceOffsetProperty?: TReadOnlyProperty<number> | null;
 };
 
 export type ScaleViewsNodeOptions = SelfOptions & VBoxOptions;
@@ -65,6 +71,7 @@ export class ScaleViewsNode extends VBox {
         dragAccessibleHelpText: null,
         coincidenceMarkerVisibleProperty: null,
         highlightCoincidence: true,
+        coincidenceOffsetProperty: null,
         spacing: 18,
         align: "left",
       },
@@ -90,6 +97,7 @@ export class ScaleViewsNode extends VBox {
       viewHeight: MAGNIFIED_VIEW_HEIGHT,
       windowMainDivisions: MAGNIFIED_WINDOW_DIVISIONS,
       anchor: WindowAnchor.COINCIDENCE,
+      coincidenceOffsetProperty: options.coincidenceOffsetProperty,
       interactive: false,
       coincidenceMarkerVisibleProperty: options.coincidenceMarkerVisibleProperty,
       highlightCoincidence: options.highlightCoincidence,

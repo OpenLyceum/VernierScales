@@ -54,7 +54,8 @@ export class CaliperModel implements TModel {
 
   /**
    * Whether the jaws snap to exactly readable sizes. Lives on the scale so that
-   * every `setMeasurement` call — jaw drag, scale drag, keyboard — honours it.
+   * it applies however the jaws got there — jaw drag, scale drag, keyboard, a
+   * change of scale or of jaws — and as soon as it is switched on.
    */
   public readonly snapToReadableProperty: Property<boolean>;
 
@@ -68,14 +69,16 @@ export class CaliperModel implements TModel {
     this.scale = new VernierScaleModel(METRIC_FIFTIETH, INITIAL_OUTSIDE_MM);
     this.snapToReadableProperty = this.scale.snapToReadableEnabledProperty;
 
-    // Keep the active dimension and the scale's measurement in step. Only one of
+    // Keep the active dimension and the scale's object size in step. Only one of
     // the two links can fire at a time — a mode change writes the stored size in,
     // a jaw drag writes the new size out — so there is no feedback loop to break.
+    // Both carry the part's real size rather than the snapped jaw position, so
+    // looking at another dimension never changes the part.
     this.measurementModeProperty.lazyLink((mode) => {
-      this.scale.setMeasurement(this.dimensionPropertyFor(mode).value);
+      this.scale.objectSizeProperty.value = this.dimensionPropertyFor(mode).value;
     });
-    this.scale.measurementProperty.lazyLink((measurement) => {
-      this.dimensionPropertyFor(this.measurementModeProperty.value).value = measurement;
+    this.scale.objectSizeProperty.lazyLink((size) => {
+      this.dimensionPropertyFor(this.measurementModeProperty.value).value = size;
     });
   }
 
@@ -97,7 +100,6 @@ export class CaliperModel implements TModel {
     this.depthDimensionProperty.reset();
     this.stepDimensionProperty.reset();
     this.scale.reset();
-    this.scale.setMeasurement(INITIAL_OUTSIDE_MM);
   }
 
   /** Nothing here integrates; the screen is entirely user-driven. */

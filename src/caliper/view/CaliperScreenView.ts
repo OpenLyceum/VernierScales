@@ -12,7 +12,7 @@
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Range } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
-import { Node, Text, VBox } from "scenerystack/scenery";
+import { Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { NumberControl, PhetFont, ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { AquaRadioButtonGroup, Checkbox, ComboBox } from "scenerystack/sun";
@@ -27,6 +27,7 @@ import { VernierScalesPanel } from "../../common/VernierScalesPanel.js";
 import { ReadingReadoutNode } from "../../common/view/ReadingReadoutNode.js";
 import { scaleNameProperties } from "../../common/view/readingProperties.js";
 import { ScaleViewsNode } from "../../common/view/ScaleViewsNode.js";
+import { ScreenDisplayProperty } from "../../common/view/ScreenDisplayProperty.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { VernierScalesPreferencesModel } from "../../preferences/VernierScalesPreferencesModel.js";
 import VernierScalesColors from "../../VernierScalesColors.js";
@@ -42,6 +43,9 @@ const panelLabel = (stringProperty: TReadOnlyProperty<string>, size = 13): Text 
   new Text(stringProperty, { font: new PhetFont(size), fill: VernierScalesColors.textColorProperty });
 
 export class CaliperScreenView extends ScreenView {
+  /** Whether this screen shows the true size; started from the preference. */
+  private readonly showTrueValueProperty: ScreenDisplayProperty;
+
   public constructor(
     model: CaliperModel,
     preferences: VernierScalesPreferencesModel,
@@ -54,6 +58,8 @@ export class CaliperScreenView extends ScreenView {
       providedOptions,
     );
     super(options);
+
+    this.showTrueValueProperty = new ScreenDisplayProperty(preferences.showTrueValueProperty);
 
     const strings = StringManager.getInstance().getCaliperStrings();
     const common = StringManager.getInstance().getCommonStrings();
@@ -74,18 +80,23 @@ export class CaliperScreenView extends ScreenView {
       magnifiedVisibleProperty: preferences.startMagnifiedProperty,
       dragAccessibleName: a11y.controls.scaleStringProperty,
       dragAccessibleHelpText: a11y.controls.scaleHelpStringProperty,
-      left: SCREEN_VIEW_MARGIN,
-      top: 206,
     });
-    this.addChild(scaleViews);
 
     // ── Reading ───────────────────────────────────────────────────────────────
     const readout = new ReadingReadoutNode(model.scale, {
-      showTrueValueProperty: preferences.showTrueValueProperty,
-      left: SCREEN_VIEW_MARGIN,
-      top: scaleViews.bottom + 16,
+      showTrueValueProperty: this.showTrueValueProperty,
     });
-    this.addChild(readout);
+
+    // One column, so that the reading makes way when the magnified view is shown.
+    this.addChild(
+      new VBox({
+        align: "left",
+        spacing: 10,
+        children: [scaleViews, readout],
+        left: SCREEN_VIEW_MARGIN,
+        top: 194,
+      }),
+    );
 
     // ── Scale preset ──────────────────────────────────────────────────────────
     const names = scaleNameProperties();
@@ -137,15 +148,15 @@ export class CaliperScreenView extends ScreenView {
     );
 
     // Only worth explaining while it is actually doing something.
-    const zeroErrorHint = new Text(strings.zeroErrorHintStringProperty, {
-      font: new PhetFont(11),
+    const zeroErrorHint = new RichText(strings.zeroErrorHintStringProperty, {
+      font: new PhetFont(12),
       fill: VernierScalesColors.textColorProperty,
-      maxWidth: CONTROL_PANEL_WIDTH - 24,
+      lineWrap: CONTROL_PANEL_WIDTH - 24,
       visibleProperty: new DerivedProperty([model.scale.zeroErrorTicksProperty], (ticks) => ticks !== 0),
     });
 
     const showTrueValueCheckbox = new Checkbox(
-      preferences.showTrueValueProperty,
+      this.showTrueValueProperty,
       panelLabel(common.showTrueValueStringProperty),
       {
         accessibleName: a11y.controls.showTrueValueStringProperty,
@@ -215,6 +226,6 @@ export class CaliperScreenView extends ScreenView {
   }
 
   public reset(): void {
-    // No view-side state to reset; everything on screen derives from the model.
+    this.showTrueValueProperty.reset();
   }
 }

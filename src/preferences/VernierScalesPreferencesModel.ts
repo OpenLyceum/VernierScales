@@ -4,12 +4,12 @@
  * Model for the simulation-specific preferences shown in Preferences →
  * Simulation. Each preference Property takes its initial value from the
  * corresponding query parameter in vernierScalesQueryParameters, and is the
- * single source of truth for the display default it controls — the screens pass
- * it straight to the view node that renders it, the same way startMagnified is
- * passed as the magnified view's visibleProperty.
+ * single source of truth for the display default it controls.
  *
- * Because these are display preferences (not model state), they are reset by
- * the Preferences dialog, not by the screens' Reset All buttons.
+ * Preferences are not touched by the screens' Reset All buttons. An option that
+ * also has a checkbox on a screen (the true value, the coincident-line guide) is
+ * therefore not bound to that checkbox: the screen makes its own
+ * ScreenDisplayProperty from the preference and resets that.
  */
 
 import { BooleanProperty } from "scenerystack/axon";
@@ -51,13 +51,6 @@ export class VernierScalesPreferencesModel {
       vernierScalesQueryParameters.showVernierGeometry,
       tandem ? { tandem: tandem.createTandem("showVernierGeometryProperty") } : undefined,
     );
-  }
-
-  public reset(): void {
-    this.startMagnifiedProperty.reset();
-    this.showTrueValueProperty.reset();
-    this.showCoincidenceMarkerProperty.reset();
-    this.showVernierGeometryProperty.reset();
   }
 }
 

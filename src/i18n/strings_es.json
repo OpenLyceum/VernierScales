@@ -14,6 +14,7 @@
     "magnified": "Vista ampliada",
     "showTrueValue": "Mostrar el valor verdadero",
     "readingPattern": "{{main}} + {{index}} × {{leastCount}} = {{reading}}",
+    "angularReadingPattern": "{{main}} + {{vernier}} = {{reading}}",
     "errorPattern": "{{value}} ({{percent}} de una resolución)",
     "scales": {
       "metricTenth": "Métrica, 0,1 mm",
@@ -101,6 +102,10 @@
     "ends": "Ir a cero o al final de la escala"
   },
   "a11y": {
+    "common": {
+      "sliderValue": "{{reading}}, la línea {{index}} del nonio coincide",
+      "sliderValueWithZeroError": "La escala indica {{raw}}, la línea {{index}} del nonio coincide, medida corregida {{reading}}"
+    },
     "principle": {
       "screenSummary": {
         "playArea": "Una escala principal recorre el área de juego, con un nonio que se desliza debajo. Una vista ampliada muestra la región alrededor de la línea donde ambas escalas coinciden.",
@@ -124,6 +129,7 @@
         "interactionHint": "Mueve las mordazas y lee la medida en las dos escalas."
       },
       "currentDetails": "Midiendo con {{mode}} en la escala {{scale}}. La escala principal pasa de {{main}}, la línea {{index}} coincide, y la medida es {{reading}}.",
+      "currentDetailsWithZeroError": "Midiendo con {{mode}} en la escala {{scale}}. La escala principal pasa de {{main}} y la línea {{index}} coincide, así que la escala indica {{raw}}. El error de cero es {{zeroError}}, así que la medida corregida es {{reading}}.",
       "controls": {
         "jaws": "Mordazas del calibrador",
         "jawsHelp": "Las flechas derecha e izquierda abren y cierran las mordazas una resolución. Retroceder página y Avanzar página las mueven una división principal.",
@@ -151,18 +157,24 @@
     },
     "practice": {
       "screenSummary": {
-        "playArea": "Un juego de cinco desafíos. Un instrumento está ajustado a un valor para que lo leas, mostrado a todo lo ancho con una vista ampliada de la línea que coincide debajo.",
+        "playArea": "Un juego de cinco desafíos. Un instrumento está ajustado a un valor para que lo leas, mostrado a todo lo ancho con una vista ampliada de una parte de las escalas debajo.",
         "controlArea": "El área de control tiene un campo para tu respuesta, botones para comprobarla y para continuar, una barra de estado con el nivel, el número de desafío y la puntuación, y un botón Reiniciar todo.",
         "interactionHint": "Elige un nivel, lee el instrumento, escribe lo que indica y comprueba tu respuesta."
       },
       "currentDetails": {
-        "levelSelection": "Eligiendo nivel. Hay tres niveles: Métrico, Imperial y Con error de cero.",
+        "levelSelection": "Eligiendo nivel. Niveles disponibles: {{levels}}.",
         "challenge": "Nivel {{level}}, desafío {{challenge}} de {{total}}, en la escala {{scale}}. Puntuación {{score}} de {{perfect}}.",
         "levelCompleted": "Nivel {{level}} completado, con una puntuación de {{score}} de {{perfect}}."
       },
+      "evidence": {
+        "summary": "El cero del nonio está en la marca {{lower}} de la escala principal o la pasa, y no llega a la marca {{upper}}. Posición de algunas líneas del nonio, cada una comparada con la marca más cercana de la escala principal: {{lines}}.",
+        "lineLeft": "la línea {{index}} está {{distance}} a la izquierda",
+        "lineRight": "la línea {{index}} está {{distance}} a la derecha",
+        "lineAligned": "la línea {{index}} está alineada"
+      },
       "controls": {
         "answer": "Tu respuesta",
-        "answerHelp": "Escribe la lectura y luego activa el botón Comprobar.",
+        "answerHelp": "Escribe la lectura y luego pulsa Intro o activa el botón Comprobar.",
         "check": "Comprobar la respuesta",
         "tryAgain": "Intentar esta lectura de nuevo",
         "showAnswer": "Mostrar la lectura",
@@ -177,6 +189,7 @@
         "unparseable": "Esa no es una lectura que este instrumento pueda dar.",
         "revealed": "La lectura es {{reading}}.",
         "levelStarted": "Nivel {{level}} comenzado. Desafío 1 de {{total}}.",
+        "challengeStarted": "Desafío {{challenge}} de {{total}}.",
         "levelCompleted": "Nivel completado. Obtuviste {{score}} de {{perfect}}."
       },
       "keyboardHelp": {
@@ -186,7 +199,7 @@
         "answerField": "Ir al campo de respuesta",
         "answerFieldDescription": "Use Tab para ir al campo de respuesta y escriba la lectura del instrumento.",
         "checkAnswer": "Comprobar la respuesta",
-        "checkAnswerDescription": "Use Tab para ir al botón de comprobación y pulse Espacio o Intro."
+        "checkAnswerDescription": "Pulse Intro en el campo de respuesta, o use Tab para ir al botón Comprobar y pulse Espacio o Intro."
       }
     }
   },
